@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load static l10n formato %}
+{% block titulo %}{{ proyecto.nombre }} · TechCloud{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'proyectos:lista' %}">← Proyectos</a></p>
+<div class="encabezado">
+  <h1>{{ proyecto.nombre }}</h1>
+  <div class="acciones">
+    <a class="boton secundario" href="{% url 'proyectos:editar' proyecto.pk %}">Editar</a>
+    <a class="boton peligro" href="{% url 'proyectos:eliminar' proyecto.pk %}">Eliminar</a>
+  </div>
+</div>
+
+<section class="tarjeta">
+  <p><strong>Cliente:</strong> {{ proyecto.cliente }}</p>
+  {% if proyecto.descripcion %}<p>{{ proyecto.descripcion|linebreaksbr }}</p>{% endif %}
+  <div class="acciones">
+    <span><strong>Código del cliente:</strong> <code>{{ proyecto.codigo }}</code></span>
+    <form method="post" action="{% url 'proyectos:regenerar_codigo' proyecto.pk %}"
+          onsubmit="return confirm('El código actual dejará de funcionar. ¿Continuar?')">
+      {% csrf_token %}
+      <button class="secundario">Generar código nuevo</button>
+    </form>
+  </div>
+  <p class="tenue">
+    {% if proyecto.acceso_cliente %}
+      El cliente entra en <a href="{{ enlace_cliente }}">{{ enlace_cliente }}</a> con este código.
+      {% if proyecto.mostrar_montos %}Ve tiempos y montos.{% else %}Ve tiempos, pero no montos.{% endif %}
+    {% else %}
+      El acceso del cliente está desactivado.
+    {% endif %}
+    <a href="{% url 'proyectos:editar' proyecto.pk %}">Cambiar</a>
+  </p>
+</section>
+
+{% include "proyectos/_resumen.html" with ver_montos=True es_admin=True %}
+
+<details class="tarjeta" {% if form.errors %}open{% endif %}>
+  <summary>Agregar actividad</summary>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button>Agregar</button>
+  </form>
+</details>
+
+<div class="tablero">
+  {% for columna in columnas %}
+    <section class="columna {{ columna.estado }}">
+      <h2>{{ columna.nombre }} ({{ columna.actividades|length }})</h2>
+      {% for a in columna.actividades %}
+        <article class="tarjeta{% if a.corriendo %} corriendo{% endif %}" id="a{{ a.pk }}"
+                 data-actividad data-segundos="{{ a.seg|unlocalize }}"
+                 data-corriendo="{{ a.corriendo|yesno:'1,0' }}">
+          <h3>{{ a.titulo }}</h3>
+          {% if a.descripcion %}<p>{{ a.descripcion|linebreaksbr }}</p>{% endif %}
+          <p class="contador">
+            <strong data-tiempo>{{ a.seg|duracion }}</strong>
+            <span data-clp>{{ a.monto.clp|clp }}</span>
+            <span data-uf>{{ a.monto.uf|uf }}</span>
+          </p>
+          {% if a.corriendo %}
+            <form method="post" action="{% url 'proyectos:actividad_pausar' a.pk %}">
+              {% csrf_token %}<button class="pausar">⏸ Pausar</button>
+            </form>
+          {% elif a.estado != "terminado" %}
+            <form method="post" action="{% url 'proyectos:actividad_iniciar' a.pk %}">
+              {% csrf_token %}<button class="iniciar">▶ {% if a.seg %}Retomar{% else %}Iniciar{% endif %}</button>
+            </form>
+          {% endif %}
+          {% if a.terminada %}<p class="tenue">Terminada el {{ a.terminada|date:"d/m/Y H:i" }}</p>{% endif %}
+
+          {% if a.evidencias.all %}
+            <ul class="evidencias">
+              {% for e in a.evidencias.all %}
+                <li>
+                  <a href="{% url 'proyectos:evidencia' e.pk %}" {% if e.es_imagen %}target="_blank"{% endif %}>📎 {{ e.nombre }}</a>
+                  <span class="tenue">{{ e.tamano|filesizeformat }}</span>
+                  <form method="post" action="{% url 'proyectos:evidencia_eliminar' e.pk %}"
+                        onsubmit="return confirm('¿Eliminar «{{ e.nombre|escapejs }}»?')">
+                    {% csrf_token %}<button class="enlace" aria-label="Eliminar {{ e.nombre }}">✕</button>
+                  </form>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+          <details>
+            <summary class="tenue">Adjuntar evidencia</summary>
+            <form method="post" enctype="multipart/form-data" action="{% url 'proyectos:evidencia_subir' a.pk %}">
+              {% csrf_token %}
+              {{ form_evidencia.archivo }}
+              <button>Subir</button>
+            </form>
+          </details>
+
+          <form class="acciones" method="post" action="{% url 'proyectos:actividad_estado' a.pk %}">
+            {% csrf_token %}
+            <span class="tenue">Mover a:</span>
+            {% for valor, nombre in estados %}
+              {% if valor != a.estado %}<button class="secundario" name="estado" value="{{ valor }}">{{ nombre }}</button>{% endif %}
+            {% endfor %}
+          </form>
+          <p class="tenue">
+            <a href="{% url 'proyectos:actividad_editar' a.pk %}">Editar</a> ·
+            <a href="{% url 'admin:proyectos_actividad_change' a.pk %}">Corregir tiempos</a> ·
+            <a href="{% url 'proyectos:actividad_eliminar' a.pk %}">Eliminar</a>
+          </p>
+        </article>
+      {% empty %}
+        <p class="tenue">Sin actividades.</p>
+      {% endfor %}
+    </section>
+  {% endfor %}
+</div>
+
+<section class="tarjeta" id="comentarios">
+  <h2>Comentarios</h2>
+  {% include "proyectos/_comentarios.html" with es_admin=True %}
+  <form method="post" action="{% url 'proyectos:comentar' proyecto.pk %}">
+    {% csrf_token %}
+    {{ form_comentario.as_p }}
+    <button>Responder</button>
+  </form>
+</section>
+<script src="{% static 'js/contador.js' %}"></script>
+{% endblock %}

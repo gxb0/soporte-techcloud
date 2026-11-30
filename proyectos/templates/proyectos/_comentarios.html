@@ -1,0 +1,23 @@
+{% comment %}Conversación del proyecto. Variables: comentarios, es_admin.{% endcomment %}
+{% for c in comentarios %}
+  <article class="comentario {{ c.autor }}{% if es_admin and not c.leido %} nuevo{% endif %}">
+    <p class="tenue">
+      <strong>
+        {% if c.autor == "cliente" %}{{ c.nombre|default:"Cliente" }}{% if es_admin %} (cliente){% endif %}
+        {% elif es_admin %}Tú{% else %}Responsable del proyecto{% endif %}
+      </strong>
+      · {{ c.creado|date:"d/m/Y H:i" }}
+      {% if c.actividad %} · sobre «{{ c.actividad }}»{% endif %}
+      {% if es_admin and not c.leido %} · <span class="etiqueta">Nuevo</span>{% endif %}
+    </p>
+    <p>{{ c.texto|linebreaksbr }}</p>
+    {% if es_admin %}
+      <form method="post" action="{% url 'proyectos:comentario_eliminar' c.pk %}"
+            onsubmit="return confirm('¿Eliminar este comentario?')">
+        {% csrf_token %}<button class="enlace">Eliminar</button>
+      </form>
+    {% endif %}
+  </article>
+{% empty %}
+  <p class="tenue">Todavía no hay comentarios.</p>
+{% endfor %}

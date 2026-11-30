@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Eliminar · TechCloud{% endblock %}
+{% block contenido %}
+<section class="tarjeta angosta">
+  <h1>¿Eliminar «{{ objeto }}»?</h1>
+  <p>{{ detalle }} Esta acción no se puede deshacer.</p>
+  <form class="acciones" method="post">
+    {% csrf_token %}
+    <button class="peligro">Eliminar</button>
+    <a href="{% url 'proyectos:detalle' proyecto_pk %}">Cancelar</a>
+  </form>
+</section>
+{% endblock %}

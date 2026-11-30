@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load formato %}
+{% block titulo %}Proyectos · TechCloud{% endblock %}
+{% block contenido %}
+{% if en_curso %}
+  <p class="aviso en-curso">
+    ▶ Contador andando: <a href="{% url 'proyectos:detalle' en_curso.actividad.proyecto_id %}#a{{ en_curso.actividad_id }}">«{{ en_curso.actividad }}»</a>
+    ({{ en_curso.actividad.proyecto }}) desde las {{ en_curso.inicio|date:"H:i" }}.
+  </p>
+{% endif %}
+<div class="encabezado">
+  <h1>Proyectos</h1>
+  <a class="boton" href="{% url 'proyectos:nuevo' %}">Nuevo proyecto</a>
+</div>
+<div class="rejilla">
+  {% for p in proyectos %}
+    <article class="tarjeta">
+      <h2><a href="{% url 'proyectos:detalle' p.pk %}">{{ p.nombre }}</a></h2>
+      {% if p.no_leidos %}<p><a class="etiqueta" href="{% url 'proyectos:detalle' p.pk %}#comentarios">{{ p.no_leidos }} comentario{{ p.no_leidos|pluralize }} nuevo{{ p.no_leidos|pluralize }}</a></p>{% endif %}
+      <p>{{ p.cliente }}</p>
+      <p><code>{{ p.codigo }}</code></p>
+      <p><strong>{{ p.seg|duracion }}</strong> · {{ p.monto.clp|clp }} · {{ p.monto.uf|uf }}</p>
+      <p class="tenue">Pendientes: {{ p.conteo.pendiente }} · En proceso: {{ p.conteo.en_proceso }} · Terminadas: {{ p.conteo.terminado }}</p>
+    </article>
+  {% empty %}
+    <section class="tarjeta">
+      <h2>Todavía no hay proyectos</h2>
+      <p class="tenue">Crea el primero para empezar a registrar actividades y tiempos.</p>
+      <a class="boton" href="{% url 'proyectos:nuevo' %}">Nuevo proyecto</a>
+    </section>
+  {% endfor %}
+</div>
+{% endblock %}

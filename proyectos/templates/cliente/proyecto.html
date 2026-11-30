@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static l10n formato %}
+{% block titulo %}{{ proyecto.nombre }} · TechCloud{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>{{ proyecto.nombre }}</h1>
+  <form method="post" action="{% url 'cliente:salir' %}">
+    {% csrf_token %}<button class="secundario">Salir</button>
+  </form>
+</div>
+{% if proyecto.descripcion %}<section class="tarjeta"><p>{{ proyecto.descripcion|linebreaksbr }}</p></section>{% endif %}
+
+{% include "proyectos/_resumen.html" with ver_montos=proyecto.mostrar_montos es_admin=False %}
+
+<div class="tablero">
+  {% for columna in columnas %}
+    <section class="columna {{ columna.estado }}">
+      <h2>{{ columna.nombre }} ({{ columna.actividades|length }})</h2>
+      {% for a in columna.actividades %}
+        <article class="tarjeta{% if a.corriendo %} corriendo{% endif %}"
+                 data-actividad data-segundos="{{ a.seg|unlocalize }}"
+                 data-corriendo="{{ a.corriendo|yesno:'1,0' }}">
+          <h3>{{ a.titulo }}</h3>
+          {% if a.descripcion %}<p>{{ a.descripcion|linebreaksbr }}</p>{% endif %}
+          <p class="contador">
+            <strong data-tiempo>{{ a.seg|duracion }}</strong>
+            {% if proyecto.mostrar_montos %}
+              <span data-clp>{{ a.monto.clp|clp }}</span>
+              <span data-uf>{{ a.monto.uf|uf }}</span>
+            {% endif %}
+            {% if a.corriendo %}<span class="etiqueta">En curso</span>{% endif %}
+          </p>
+          {% if a.terminada %}<p class="tenue">Terminada el {{ a.terminada|date:"d/m/Y H:i" }}</p>{% endif %}
+          {% if a.evidencias.all %}
+            <ul class="evidencias">
+              {% for e in a.evidencias.all %}
+                <li>
+                  <a href="{% url 'cliente:archivo' e.pk %}" {% if e.es_imagen %}target="_blank"{% endif %}>📎 {{ e.nombre }}</a>
+                  <span class="tenue">{{ e.tamano|filesizeformat }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </article>
+      {% empty %}
+        <p class="tenue">Sin actividades.</p>
+      {% endfor %}
+    </section>
+  {% endfor %}
+</div>
+
+<section class="tarjeta" id="comentarios">
+  <h2>Comentarios</h2>
+  {% include "proyectos/_comentarios.html" with es_admin=False %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button>Enviar comentario</button>
+  </form>
+</section>
+<script src="{% static 'js/contador.js' %}"></script>
+{% endblock %}

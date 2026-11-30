@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load formato %}
+{% block titulo %}Valor UF · TechCloud{% endblock %}
+{% block contenido %}
+<section class="tarjeta angosta">
+  <h1>Valor UF</h1>
+  {% if uf %}
+    <p>En uso: <strong>{{ uf.valor|clp:2 }}</strong> del {{ uf.fecha|date:"d/m/Y" }} ({{ uf.get_origen_display }}).</p>
+    {% if uf.fecha != hoy %}<p class="alerta">No se obtuvo la UF de hoy. Ingrésala abajo.</p>{% endif %}
+  {% else %}
+    <p class="alerta">No hay ningún valor UF registrado. Ingrésalo abajo.</p>
+  {% endif %}
+  <p class="tenue">Se obtiene sola desde mindicador.cl; esa página a veces tarda, así que la UF nueva puede aparecer recién al recargar en unos segundos. Usa este formulario solo si falla o quieres otro valor; el ingreso manual reemplaza el de esa fecha.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button>Guardar</button>
+  </form>
+</section>
+{% if recientes %}
+<section class="tarjeta angosta">
+  <h2>Últimos valores</h2>
+  <table>
+    {% for v in recientes %}
+      <tr><td>{{ v.fecha|date:"d/m/Y" }}</td><td>{{ v.valor|clp:2 }}</td><td class="tenue">{{ v.get_origen_display }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% endif %}
+{% endblock %}

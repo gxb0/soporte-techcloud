@@ -1,0 +1,24 @@
+[Unit]
+Description=Sistema de actividades (soporte.techcloud.cl)
+After=network.target mariadb.service
+
+[Service]
+User=soporte
+Group=soporte
+WorkingDirectory=/srv/soporte/app
+Environment=DJANGO_ENV_FILE=/srv/soporte/.env
+ExecStart=/srv/soporte/venv/bin/gunicorn config.wsgi:application \
+    --bind 127.0.0.1:8010 --workers 3 --timeout 120 \
+    --access-logfile - --error-logfile -
+Restart=on-failure
+RestartSec=5
+
+# Aislamiento: solo puede escribir en sus carpetas de datos.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/soporte/media
+
+[Install]
+WantedBy=multi-user.target

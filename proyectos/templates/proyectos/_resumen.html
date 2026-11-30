@@ -1,0 +1,23 @@
+{% load l10n formato %}
+{% comment %}Totales del proyecto. Variables: ver_montos, es_admin.{% endcomment %}
+<section class="tarjeta resumen" data-total
+  {% if ver_montos %}
+    data-clp-hora="{% if tarifa.clp is not None %}{{ tarifa.clp|unlocalize }}{% endif %}"
+    data-uf-hora="{% if tarifa.uf is not None %}{{ tarifa.uf|unlocalize }}{% endif %}"
+  {% endif %}>
+  <div><span class="tenue">Tiempo total</span><strong data-tiempo>{{ total_seg|duracion }}</strong></div>
+  {% if ver_montos %}
+    <div><span class="tenue">Total en pesos</span><strong data-clp>{{ total_monto.clp|clp }}</strong></div>
+    <div><span class="tenue">Total en UF</span><strong data-uf>{{ total_monto.uf|uf }}</strong></div>
+    <p class="tenue nota">
+      Valor hora: {% if proyecto.moneda == "CLP" %}{{ proyecto.valor_hora|clp }}{% else %}{{ proyecto.valor_hora|uf }}{% endif %}.
+      {% if uf %}
+        UF del {{ uf.fecha|date:"d/m/Y" }}: {{ uf.valor|clp:2 }}{% if es_admin %} ({{ uf.get_origen_display }}){% endif %}.
+        {% if es_admin and uf.fecha != hoy %}<strong class="alerta">No es la UF de hoy.</strong>{% endif %}
+      {% elif es_admin %}
+        <strong class="alerta">Sin valor UF: no se puede convertir entre pesos y UF.</strong>
+      {% endif %}
+      {% if es_admin %}<a href="{% url 'proyectos:valor_uf' %}">Ingresar UF manualmente</a>{% endif %}
+    </p>
+  {% endif %}
+</section>

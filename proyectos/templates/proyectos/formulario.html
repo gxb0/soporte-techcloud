@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} · TechCloud{% endblock %}
+{% block contenido %}
+<section class="tarjeta angosta">
+  <h1>{{ titulo }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="acciones">
+      <button>Guardar</button>
+      <a href="{% if volver_pk %}{% url volver volver_pk %}{% else %}{% url volver %}{% endif %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Ingresar · TechCloud{% endblock %}
+{% block contenido %}
+<section class="tarjeta angosta">
+  <h1>Ingresar</h1>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {{ form.as_p }}
+    <button>Ingresar</button>
+  </form>
+</section>
+{% endblock %}

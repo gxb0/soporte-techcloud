@@ -1,0 +1,35 @@
+# Corre las pruebas en cada cambio. Si pasan en main, publica ese commit en la
+# rama "produccion", que el servidor instala automáticamente.
+name: Pruebas y publicación
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: produccion
+  cancel-in-progress: false
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Pruebas
+        env:
+          DJANGO_SECRET_KEY: solo-para-pruebas-en-github-actions
+        run: python manage.py test
+      - name: Publicar en produccion
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: git push --force origin "${GITHUB_SHA}:refs/heads/produccion"

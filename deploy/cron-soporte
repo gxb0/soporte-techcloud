@@ -1,0 +1,14 @@
+# Tareas del sistema soporte.techcloud.cl (se instala en /etc/cron.d/soporte)
+# Los mensajes quedan en el registro del sistema: journalctl -t soporte
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# UF del día. Si mindicador.cl falla, el siguiente horario reintenta;
+# si ya está guardada, termina al instante.
+15 0,6,12,18 * * * soporte /srv/soporte/manage.sh actualizar_uf 2>&1 | logger -t soporte
+
+# Respaldo diario de la base de datos y los archivos adjuntos
+30 3 * * * root bash /srv/soporte/app/deploy/respaldar.sh 2>&1 | logger -t soporte
+
+# Limpieza semanal de sesiones vencidas
+0 4 * * 0 soporte /srv/soporte/manage.sh clearsessions 2>&1 | logger -t soporte

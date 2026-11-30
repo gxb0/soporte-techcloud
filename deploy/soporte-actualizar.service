@@ -1,0 +1,8 @@
+[Unit]
+Description=Actualiza soporte.techcloud.cl desde GitHub si hay una versión nueva
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/soporte-techcloud/deploy/actualizar.sh
