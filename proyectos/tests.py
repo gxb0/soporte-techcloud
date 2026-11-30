@@ -323,6 +323,19 @@ class ClienteTest(BaseTest):
         descarga.close()
 
 
+class IPClienteTest(TestCase):
+    def test_usa_x_real_ip_solo_si_se_configura(self):
+        from django.test import RequestFactory
+
+        from .limites import ip_cliente
+
+        pedido = RequestFactory().get("/", REMOTE_ADDR="127.0.0.1", HTTP_X_REAL_IP="200.1.2.3")
+        with override_settings(CONFIAR_X_REAL_IP=True):
+            self.assertEqual(ip_cliente(pedido), "200.1.2.3")
+        with override_settings(CONFIAR_X_REAL_IP=False):
+            self.assertEqual(ip_cliente(pedido), "127.0.0.1")
+
+
 class FormatoTest(TestCase):
     def test_formato_chileno(self):
         from .templatetags.formato import clp, duracion, uf

@@ -141,19 +141,43 @@ fi
 
 paso "Nginx"
 SITIO=/etc/nginx/sites-available/soporte
+SNIPPET=/etc/nginx/snippets/soporte-cloudflare.conf
+RESPALDO_NGINX="$(mktemp -d)"
+[ -f "$SITIO" ] && cp -a "$SITIO" "$RESPALDO_NGINX/sitio"
+[ -f "$SNIPPET" ] && cp -a "$SNIPPET" "$RESPALDO_NGINX/snippet"
+
+# IP real de los visitantes detrás de Cloudflare (se actualiza en cada instalación).
+install -d /etc/nginx/snippets
+install -m 644 "$RAIZ/app/deploy/nginx-cloudflare.conf" "$SNIPPET"
+
 if [ ! -f "$SITIO" ]; then
     # Solo la primera vez: después certbot agrega el HTTPS a este archivo.
     install -m 644 "$RAIZ/app/deploy/nginx-soporte.conf" "$SITIO"
     ln -sf "$SITIO" /etc/nginx/sites-enabled/soporte
-    if ! nginx -t; then
-        rm -f /etc/nginx/sites-enabled/soporte "$SITIO"
-        echo "La configuración de Nginx falló; se deshizo el cambio. Moodle no se tocó."
-        exit 1
-    fi
+elif ! grep -q 'snippets/soporte-cloudflare.conf' "$SITIO"; then
+    # Sitio ya modificado por certbot: se agrega el include en cada bloque server.
+    sed -i -E 's|^([[:space:]]*)server_name[[:space:]]+soporte\.techcloud\.cl;|&\n\1include snippets/soporte-cloudflare.conf;|' "$SITIO"
+fi
+
+if nginx -t 2>/dev/null; then
     systemctl reload nginx
 else
-    echo "El sitio ya existe; no se modifica."
+    nginx -t || true
+    echo "La configuración de Nginx falló; se restaura la anterior. Moodle no se tocó."
+    if [ -f "$RESPALDO_NGINX/sitio" ]; then
+        cp -a "$RESPALDO_NGINX/sitio" "$SITIO"
+    else
+        rm -f /etc/nginx/sites-enabled/soporte "$SITIO"
+    fi
+    if [ -f "$RESPALDO_NGINX/snippet" ]; then
+        cp -a "$RESPALDO_NGINX/snippet" "$SNIPPET"
+    elif ! grep -q 'snippets/soporte-cloudflare.conf' "$SITIO" 2>/dev/null; then
+        rm -f "$SNIPPET"
+    fi
+    rm -rf "$RESPALDO_NGINX"
+    exit 1
 fi
+rm -rf "$RESPALDO_NGINX"
 
 sleep 3
 if ! systemctl is-active --quiet soporte; then
