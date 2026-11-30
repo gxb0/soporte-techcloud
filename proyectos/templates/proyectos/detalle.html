@@ -4,7 +4,10 @@
 {% block contenido %}
 <p><a href="{% url 'proyectos:lista' %}">← Proyectos</a></p>
 <div class="encabezado">
-  <h1>{{ proyecto.nombre }}</h1>
+  <div>
+    <p class="tag">{{ proyecto.cliente }}</p>
+    <h1>{{ proyecto.nombre }}</h1>
+  </div>
   <div class="acciones">
     <a class="boton secundario" href="{% url 'proyectos:editar' proyecto.pk %}">Editar</a>
     <a class="boton peligro" href="{% url 'proyectos:eliminar' proyecto.pk %}">Eliminar</a>
@@ -12,14 +15,18 @@
 </div>
 
 <section class="tarjeta">
-  <p><strong>Cliente:</strong> {{ proyecto.cliente }}</p>
   {% if proyecto.descripcion %}<p>{{ proyecto.descripcion|linebreaksbr }}</p>{% endif %}
   <div class="acciones">
-    <span><strong>Código del cliente:</strong> <code>{{ proyecto.codigo }}</code></span>
+    <span><strong>Código del cliente:</strong> <code translate="no">{{ proyecto.codigo }}</code></span>
+    <button type="button" class="secundario chico" data-copiar="{{ proyecto.codigo }}">Copiar código</button>
+    {% if proyecto.acceso_cliente %}
+      <button type="button" class="secundario chico"
+              data-copiar="Puedes revisar el avance de «{{ proyecto.nombre }}» en {{ enlace_cliente }} con el código {{ proyecto.codigo }}">Copiar mensaje para el cliente</button>
+    {% endif %}
     <form method="post" action="{% url 'proyectos:regenerar_codigo' proyecto.pk %}"
           onsubmit="return confirm('El código actual dejará de funcionar. ¿Continuar?')">
       {% csrf_token %}
-      <button class="secundario">Generar código nuevo</button>
+      <button class="secundario chico">Generar código nuevo</button>
     </form>
   </div>
   <p class="tenue">
@@ -37,10 +44,10 @@
 
 <details class="tarjeta" {% if form.errors %}open{% endif %}>
   <summary>Agregar actividad</summary>
-  <form method="post">
+  <form method="post" data-enviando="Agregando…">
     {% csrf_token %}
     {{ form.as_p }}
-    <button>Agregar</button>
+    <button>Agregar actividad</button>
   </form>
 </details>
 
@@ -54,6 +61,7 @@
                  data-corriendo="{{ a.corriendo|yesno:'1,0' }}">
           <h3>{{ a.titulo }}</h3>
           {% if a.descripcion %}<p>{{ a.descripcion|linebreaksbr }}</p>{% endif %}
+          {% if a.corriendo %}<span class="en-vivo"><span class="punto" aria-hidden="true"></span>En curso</span>{% endif %}
           <p class="contador">
             <strong data-tiempo>{{ a.seg|duracion }}</strong>
             <span data-clp>{{ a.monto.clp|clp }}</span>
@@ -61,11 +69,11 @@
           </p>
           {% if a.corriendo %}
             <form method="post" action="{% url 'proyectos:actividad_pausar' a.pk %}">
-              {% csrf_token %}<button class="pausar">⏸ Pausar</button>
+              {% csrf_token %}<button class="pausar"><span aria-hidden="true">⏸ </span>Pausar</button>
             </form>
           {% elif a.estado != "terminado" %}
             <form method="post" action="{% url 'proyectos:actividad_iniciar' a.pk %}">
-              {% csrf_token %}<button class="iniciar">▶ {% if a.seg %}Retomar{% else %}Iniciar{% endif %}</button>
+              {% csrf_token %}<button class="iniciar"><span aria-hidden="true">▶ </span>{% if a.seg %}Retomar{% else %}Iniciar{% endif %}</button>
             </form>
           {% endif %}
           {% if a.terminada %}<p class="tenue">Terminada el {{ a.terminada|date:"d/m/Y H:i" }}</p>{% endif %}
@@ -74,7 +82,7 @@
             <ul class="evidencias">
               {% for e in a.evidencias.all %}
                 <li>
-                  <a href="{% url 'proyectos:evidencia' e.pk %}" {% if e.es_imagen %}target="_blank"{% endif %}>📎 {{ e.nombre }}</a>
+                  <a href="{% url 'proyectos:evidencia' e.pk %}" {% if e.es_imagen %}target="_blank"{% endif %}><span aria-hidden="true">📎 </span>{{ e.nombre }}</a>
                   <span class="tenue">{{ e.tamano|filesizeformat }}</span>
                   <form method="post" action="{% url 'proyectos:evidencia_eliminar' e.pk %}"
                         onsubmit="return confirm('¿Eliminar «{{ e.nombre|escapejs }}»?')">
@@ -86,10 +94,12 @@
           {% endif %}
           <details>
             <summary class="tenue">Adjuntar evidencia</summary>
-            <form method="post" enctype="multipart/form-data" action="{% url 'proyectos:evidencia_subir' a.pk %}">
+            <form method="post" enctype="multipart/form-data" data-enviando="Subiendo…"
+                  action="{% url 'proyectos:evidencia_subir' a.pk %}">
               {% csrf_token %}
-              {{ form_evidencia.archivo }}
-              <button>Subir</button>
+              <label class="oculto" for="archivo-{{ a.pk }}">Archivo de evidencia para «{{ a.titulo }}»</label>
+              <input type="file" name="archivo" id="archivo-{{ a.pk }}" accept="{{ extensiones }}" required>
+              <button>Subir archivo</button>
             </form>
           </details>
 
@@ -116,7 +126,7 @@
 <section class="tarjeta" id="comentarios">
   <h2>Comentarios</h2>
   {% include "proyectos/_comentarios.html" with es_admin=True %}
-  <form method="post" action="{% url 'proyectos:comentar' proyecto.pk %}">
+  <form method="post" action="{% url 'proyectos:comentar' proyecto.pk %}" data-enviando="Enviando…">
     {% csrf_token %}
     {{ form_comentario.as_p }}
     <button>Responder</button>

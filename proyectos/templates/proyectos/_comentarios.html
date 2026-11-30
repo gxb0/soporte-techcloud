@@ -14,7 +14,7 @@
     {% if es_admin %}
       <form method="post" action="{% url 'proyectos:comentario_eliminar' c.pk %}"
             onsubmit="return confirm('¿Eliminar este comentario?')">
-        {% csrf_token %}<button class="enlace">Eliminar</button>
+        {% csrf_token %}<button class="enlace" aria-label="Eliminar comentario de {% if c.autor == 'cliente' %}{{ c.nombre|default:'Cliente' }}{% else %}TechCloud{% endif %} del {{ c.creado|date:'d/m/Y H:i' }}">Eliminar</button>
       </form>
     {% endif %}
   </article>

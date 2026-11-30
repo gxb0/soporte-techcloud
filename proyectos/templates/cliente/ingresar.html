@@ -1,17 +1,21 @@
 {% extends "base.html" %}
 {% block titulo %}Ver mi proyecto · TechCloud{% endblock %}
 {% block contenido %}
-<section class="tarjeta angosta">
-  <h1>Ver mi proyecto</h1>
-  {% if bloqueado %}
-    <p class="alerta">Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.</p>
-  {% else %}
-    <p class="tenue">Ingresa el código que te entregaron.</p>
-    <form method="post">
-      {% csrf_token %}
-      {{ form.as_p }}
-      <button>Entrar</button>
-    </form>
-  {% endif %}
+<section class="tarjeta angosta terminal">
+  <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>soporte.techcloud.cl/cliente</span></div>
+  <div class="term-cuerpo">
+    <p class="tag">Acceso de clientes</p>
+    <h1>Ver mi proyecto</h1>
+    {% if bloqueado %}
+      <p class="alerta">Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.</p>
+    {% else %}
+      <p class="tenue">Ingresa el código que te entregaron.</p>
+      <form method="post" data-enviando="Verificando…">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button>Ver avance</button>
+      </form>
+    {% endif %}
+  </div>
 </section>
 {% endblock %}

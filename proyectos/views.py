@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 
 from . import cobro
 from .forms import (
+    EXTENSIONES_PERMITIDAS,
     ActividadForm, ComentarioForm, EvidenciaForm, ProyectoForm, ValorUFForm,
 )
 from .models import Actividad, Comentario, Evidencia, Proyecto, Tramo, ValorUF
@@ -125,7 +126,7 @@ def detalle(request, pk):
         "form": form,
         "comentarios": comentarios,
         "form_comentario": ComentarioForm(proyecto=proyecto, cliente=False),
-        "form_evidencia": EvidenciaForm(),
+        "extensiones": ",".join(sorted(EXTENSIONES_PERMITIDAS)),
         "enlace_cliente": request.build_absolute_uri(reverse("cliente:ingresar")),
     })
 

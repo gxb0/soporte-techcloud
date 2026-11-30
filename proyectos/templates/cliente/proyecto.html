@@ -3,9 +3,12 @@
 {% block titulo %}{{ proyecto.nombre }} · TechCloud{% endblock %}
 {% block contenido %}
 <div class="encabezado">
-  <h1>{{ proyecto.nombre }}</h1>
+  <div>
+    <p class="tag">Avance del proyecto</p>
+    <h1>{{ proyecto.nombre }}</h1>
+  </div>
   <form method="post" action="{% url 'cliente:salir' %}">
-    {% csrf_token %}<button class="secundario">Salir</button>
+    {% csrf_token %}<button class="secundario chico">Salir</button>
   </form>
 </div>
 {% if proyecto.descripcion %}<section class="tarjeta"><p>{{ proyecto.descripcion|linebreaksbr }}</p></section>{% endif %}
@@ -22,20 +25,20 @@
                  data-corriendo="{{ a.corriendo|yesno:'1,0' }}">
           <h3>{{ a.titulo }}</h3>
           {% if a.descripcion %}<p>{{ a.descripcion|linebreaksbr }}</p>{% endif %}
+          {% if a.corriendo %}<span class="en-vivo"><span class="punto" aria-hidden="true"></span>En curso</span>{% endif %}
           <p class="contador">
             <strong data-tiempo>{{ a.seg|duracion }}</strong>
             {% if proyecto.mostrar_montos %}
               <span data-clp>{{ a.monto.clp|clp }}</span>
               <span data-uf>{{ a.monto.uf|uf }}</span>
             {% endif %}
-            {% if a.corriendo %}<span class="etiqueta">En curso</span>{% endif %}
           </p>
           {% if a.terminada %}<p class="tenue">Terminada el {{ a.terminada|date:"d/m/Y H:i" }}</p>{% endif %}
           {% if a.evidencias.all %}
             <ul class="evidencias">
               {% for e in a.evidencias.all %}
                 <li>
-                  <a href="{% url 'cliente:archivo' e.pk %}" {% if e.es_imagen %}target="_blank"{% endif %}>📎 {{ e.nombre }}</a>
+                  <a href="{% url 'cliente:archivo' e.pk %}" {% if e.es_imagen %}target="_blank"{% endif %}><span aria-hidden="true">📎 </span>{{ e.nombre }}</a>
                   <span class="tenue">{{ e.tamano|filesizeformat }}</span>
                 </li>
               {% endfor %}
@@ -52,7 +55,7 @@
 <section class="tarjeta" id="comentarios">
   <h2>Comentarios</h2>
   {% include "proyectos/_comentarios.html" with es_admin=False %}
-  <form method="post">
+  <form method="post" data-enviando="Enviando…">
     {% csrf_token %}
     {{ form.as_p }}
     <button>Enviar comentario</button>

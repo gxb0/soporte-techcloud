@@ -3,6 +3,7 @@
 {% block titulo %}Valor UF · TechCloud{% endblock %}
 {% block contenido %}
 <section class="tarjeta angosta">
+  <p class="tag">Indicadores</p>
   <h1>Valor UF</h1>
   {% if uf %}
     <p>En uso: <strong>{{ uf.valor|clp:2 }}</strong> del {{ uf.fecha|date:"d/m/Y" }} ({{ uf.get_origen_display }}).</p>
@@ -21,6 +22,7 @@
 <section class="tarjeta angosta">
   <h2>Últimos valores</h2>
   <table>
+    <thead><tr><th scope="col">Fecha</th><th scope="col">Valor</th><th scope="col">Origen</th></tr></thead>
     {% for v in recientes %}
       <tr><td>{{ v.fecha|date:"d/m/Y" }}</td><td>{{ v.valor|clp:2 }}</td><td class="tenue">{{ v.get_origen_display }}</td></tr>
     {% endfor %}

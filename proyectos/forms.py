@@ -13,13 +13,22 @@ EXTENSIONES_PERMITIDAS = {
 TAMANO_MAXIMO_MB = 25
 
 
+class SinAutocompletar:
+    """Campos que no son de inicio de sesión: evita sugerencias del navegador."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in self.fields.values():
+            campo.widget.attrs.setdefault("autocomplete", "off")
+
+
 def normalizar_codigo(texto):
     """'abcd efgh-jkmn' -> 'ABCD-EFGH-JKMN'"""
     limpio = re.sub(r"[^A-Z0-9]", "", (texto or "").upper())
     return "-".join(limpio[i:i + 4] for i in range(0, len(limpio), 4))
 
 
-class ProyectoForm(forms.ModelForm):
+class ProyectoForm(SinAutocompletar, forms.ModelForm):
     class Meta:
         model = Proyecto
         fields = [
@@ -40,7 +49,7 @@ class ProyectoForm(forms.ModelForm):
         return datos
 
 
-class ValorUFForm(forms.Form):
+class ValorUFForm(SinAutocompletar, forms.Form):
     fecha = forms.DateField(
         widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
     )
@@ -50,7 +59,7 @@ class ValorUFForm(forms.Form):
     )
 
 
-class ActividadForm(forms.ModelForm):
+class ActividadForm(SinAutocompletar, forms.ModelForm):
     class Meta:
         model = Actividad
         fields = ["titulo", "descripcion"]
@@ -74,11 +83,14 @@ class EvidenciaForm(forms.ModelForm):
         return archivo
 
 
-class ComentarioForm(forms.ModelForm):
+class ComentarioForm(SinAutocompletar, forms.ModelForm):
     class Meta:
         model = Comentario
         fields = ["actividad", "nombre", "texto"]
-        widgets = {"texto": forms.Textarea(attrs={"rows": 3})}
+        widgets = {
+            "nombre": forms.TextInput(attrs={"autocomplete": "name"}),
+            "texto": forms.Textarea(attrs={"rows": 3}),
+        }
 
     def __init__(self, *args, proyecto, cliente=True, **kwargs):
         super().__init__(*args, **kwargs)

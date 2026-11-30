@@ -1,13 +1,17 @@
 {% extends "base.html" %}
 {% block titulo %}Ingresar · TechCloud{% endblock %}
 {% block contenido %}
-<section class="tarjeta angosta">
-  <h1>Ingresar</h1>
-  <form method="post">
-    {% csrf_token %}
-    <input type="hidden" name="next" value="{{ next }}">
-    {{ form.as_p }}
-    <button>Ingresar</button>
-  </form>
+<section class="tarjeta angosta terminal">
+  <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>soporte.techcloud.cl/ingresar</span></div>
+  <div class="term-cuerpo">
+    <p class="tag">Administración</p>
+    <h1>Ingresar</h1>
+    <form method="post" data-enviando="Ingresando…">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {{ form.as_p }}
+      <button>Ingresar</button>
+    </form>
+  </div>
 </section>
 {% endblock %}
