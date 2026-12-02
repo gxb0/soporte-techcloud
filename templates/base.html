@@ -6,20 +6,26 @@
   <meta name="theme-color" content="#030816">
   <title>{% block titulo %}TechCloud{% endblock %}</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M11 11l-5 5 5 5M21 11l5 5-5 5' stroke='%2322d3ee' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="{% static 'css/estilos.css' %}?v=4">
+  <link rel="stylesheet" href="{% static 'css/estilos.css' %}?v=5">
+  <script src="{% static 'js/tema.js' %}?v=1"></script>
   <script src="{% static 'js/interfaz.js' %}?v=2" defer></script>
 </head>
 <body class="{% block clase_body %}{% if user.is_staff %}con-lateral{% endif %}{% endblock %}">
   <a class="saltar" href="#contenido">Saltar al contenido</a>
 
   <aside class="lateral">
-    {% if user.is_staff %}
-      <a class="marca" href="{% url 'proyectos:lista' %}" aria-label="TechCloud Soporte, ir a proyectos" translate="no">
-        <span class="logo" aria-hidden="true">&lt;/&gt;</span>TechCloud
-      </a>
-    {% else %}
-      <span class="marca" translate="no"><span class="logo" aria-hidden="true">&lt;/&gt;</span>TechCloud</span>
-    {% endif %}
+    <div class="lateral-cabecera">
+      {% if user.is_staff %}
+        <a class="marca" href="{% url 'proyectos:lista' %}" aria-label="TechCloud Soporte, ir a proyectos" translate="no">
+          <span class="logo" aria-hidden="true">&lt;/&gt;</span>TechCloud
+        </a>
+      {% else %}
+        <span class="marca" translate="no"><span class="logo" aria-hidden="true">&lt;/&gt;</span>TechCloud</span>
+      {% endif %}
+      <button type="button" id="cambiar-tema" class="tema-switch" role="switch" aria-checked="false" aria-label="Tema claro" title="Cambiar tema" hidden>
+        <span aria-hidden="true">☾</span><span aria-hidden="true">☀</span>
+      </button>
+    </div>
     {% block lateral %}
       {% if user.is_staff %}
         {% with ruta=request.resolver_match.url_name %}

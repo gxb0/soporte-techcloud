@@ -1,4 +1,4 @@
-/* Panel oscuro: barra lateral, barra superior, indicadores y tablero. */
+/* Panel (tema oscuro y claro): barra lateral, barra superior, indicadores y tablero. */
 :root {
   --bg: #030816; --bg2: #0f172a; --card: #0f172a; --card2: #1a2336; --line: #1e293b;
   --tx: #f1f5f9; --mut: #94a3b8; --ac: #22d3ee; --ac2: #6366f1;
@@ -7,6 +7,13 @@
   --r: 12px; --lateral: 228px;
   --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
   color-scheme: dark;
+}
+:root[data-tema="claro"] {
+  --bg: #f1f5f9; --bg2: #ffffff; --card: #ffffff; --card2: #f8fafc; --line: #dbe3ee;
+  --tx: #0f172a; --mut: #475569; --ac: #0e7490; --ac2: #4f46e5;
+  --sobre-ac: #ffffff;
+  --ok: #047857; --warn: #b45309; --danger: #be123c;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -31,6 +38,13 @@ a, button, summary { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .con-lateral .pagina { margin-left: var(--lateral); }
 body:not(.con-lateral) .lateral { border-right: 0; border-bottom: 1px solid var(--line); }
 .marca { display: flex; align-items: center; gap: .7rem; font-weight: 700; font-size: 1.1rem; color: var(--tx); text-decoration: none; }
+.lateral-cabecera { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+button.tema-switch { position: relative; flex: none; display: grid; grid-template-columns: 1fr 1fr; align-items: center; width: 52px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 99px; background: var(--card2); color: var(--mut); font-size: .8rem; }
+button.tema-switch:hover { transform: none; box-shadow: none; border-color: var(--ac); }
+.tema-switch::before { content: ""; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--ac); transition: transform .2s; }
+.tema-switch[aria-checked="true"]::before { transform: translateX(24px); }
+.tema-switch span { position: relative; text-align: center; }
+.tema-switch[aria-checked="false"] span:first-child, .tema-switch[aria-checked="true"] span:last-child { color: var(--sobre-ac); }
 .logo { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, var(--ac), var(--ac2)); color: #fff; font: 700 .7rem var(--mono); }
 .lateral nav { display: flex; flex-direction: column; gap: .25rem; }
 .lateral nav a { color: var(--mut); text-decoration: none; padding: .55rem .75rem; border-radius: 8px; }
@@ -45,7 +59,7 @@ body:not(.con-lateral) .barra { display: none; }
 .barra-buscar { flex: 1 1 220px; max-width: 400px; }
 .barra-buscar input:not([type=checkbox]):not([type=file]) { margin: 0; padding-block: .4rem; }
 .barra .acciones { margin-left: auto; }
-.avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--ac2), var(--ac)); font-weight: 700; }
+.avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--ac2), var(--ac)); color: #fff; font-weight: 700; }
 footer { margin-top: auto; color: var(--mut); font: .78rem var(--mono); padding: 1rem 1.4rem; border-top: 1px solid var(--line); }
 
 main { width: min(1280px, 100%); margin: 0 auto; padding: 1.4rem 1.4rem 3rem; }
