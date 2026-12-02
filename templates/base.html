@@ -3,35 +3,62 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f6f8fd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#030816">
   <title>{% block titulo %}TechCloud{% endblock %}</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1020'/%3E%3Cpath d='M11 11l-5 5 5 5M21 11l5 5-5 5' stroke='%2338e1c0' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="{% static 'css/estilos.css' %}?v=3">
-  <script src="{% static 'js/interfaz.js' %}?v=1" defer></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M11 11l-5 5 5 5M21 11l5 5-5 5' stroke='%2322d3ee' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{% static 'css/estilos.css' %}?v=4">
+  <script src="{% static 'js/interfaz.js' %}?v=2" defer></script>
 </head>
-<body>
+<body class="{% block clase_body %}{% if user.is_staff %}con-lateral{% endif %}{% endblock %}">
   <a class="saltar" href="#contenido">Saltar al contenido</a>
-  <header>
+
+  <aside class="lateral">
     {% if user.is_staff %}
-      <a class="marca" href="{% url 'proyectos:lista' %}" aria-label="TechCloud Soporte, ir a proyectos" translate="no"><span class="br" aria-hidden="true">&lt;</span>TechCloud<span class="br" aria-hidden="true">/&gt;</span><span class="sub" aria-hidden="true">soporte</span></a>
-      <form class="acciones" method="post" action="{% url 'logout' %}">
-        {% csrf_token %}
-        <a class="enlace-cabecera" href="{% url 'proyectos:valor_uf' %}">Valor UF</a>
-        <span class="usuario">@{{ user.get_username }}</span>
-        <button class="secundario chico">Salir</button>
-      </form>
+      <a class="marca" href="{% url 'proyectos:lista' %}" aria-label="TechCloud Soporte, ir a proyectos" translate="no">
+        <span class="logo" aria-hidden="true">&lt;/&gt;</span>TechCloud
+      </a>
     {% else %}
-      <span class="marca" translate="no"><span class="br" aria-hidden="true">&lt;</span>TechCloud<span class="br" aria-hidden="true">/&gt;</span><span class="sub" aria-hidden="true">soporte</span></span>
+      <span class="marca" translate="no"><span class="logo" aria-hidden="true">&lt;/&gt;</span>TechCloud</span>
     {% endif %}
-  </header>
-  <main id="contenido">
-    {% for mensaje in messages %}<p class="aviso {{ mensaje.tags }}" role="status">{{ mensaje }}</p>{% endfor %}
-    {% block contenido %}{% endblock %}
-  </main>
-  <footer>
-    <span class="br" aria-hidden="true">&gt;</span> © <span translate="no">TechCloud</span> · Tecnología al servicio de la comunidad
-  </footer>
+    {% block lateral %}
+      {% if user.is_staff %}
+        {% with ruta=request.resolver_match.url_name %}
+          <nav aria-label="Principal">
+            <a href="{% url 'proyectos:lista' %}" {% if ruta == "lista" or ruta == "detalle" %}aria-current="page"{% endif %}>Resumen</a>
+            <a href="{% url 'proyectos:nuevo' %}" {% if ruta == "nuevo" %}aria-current="page"{% endif %}>Nuevo proyecto</a>
+            <a href="{% url 'proyectos:valor_uf' %}" {% if ruta == "valor_uf" %}aria-current="page"{% endif %}>Valor UF</a>
+            <a href="{% url 'admin:index' %}">Administración</a>
+            {% block lateral_extra %}{% endblock %}
+          </nav>
+        {% endwith %}
+      {% endif %}
+    {% endblock %}
+    {% block lateral_pie %}{% endblock %}
+  </aside>
+
+  <div class="pagina">
+    <header class="barra">
+      <div class="barra-buscar">{% block buscar %}{% endblock %}</div>
+      <div class="acciones">
+        {% block acciones_barra %}
+          {% if user.is_staff %}
+            <a class="boton" href="{% url 'proyectos:nuevo' %}"><span aria-hidden="true">+ </span>Nuevo proyecto</a>
+          {% endif %}
+        {% endblock %}
+        {% if user.is_staff %}
+          <span class="avatar" title="@{{ user.get_username }}" aria-label="Usuario {{ user.get_username }}">{{ user.get_username|slice:":1"|upper }}</span>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}<button class="secundario chico">Salir</button>
+          </form>
+        {% endif %}
+      </div>
+    </header>
+    <main id="contenido">
+      {% for mensaje in messages %}<p class="aviso {{ mensaje.tags }}" role="status">{{ mensaje }}</p>{% endfor %}
+      {% block contenido %}{% endblock %}
+    </main>
+    <footer>© <span translate="no">TechCloud</span> · Tecnología al servicio de la comunidad</footer>
+  </div>
   <p class="oculto" id="anuncio" aria-live="polite"></p>
 </body>
 </html>

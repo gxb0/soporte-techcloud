@@ -1,55 +1,84 @@
 {% extends "base.html" %}
 {% load static l10n formato %}
 {% block titulo %}{{ proyecto.nombre }} · TechCloud{% endblock %}
-{% block contenido %}
-<div class="encabezado">
-  <div>
-    <p class="tag">Avance del proyecto</p>
-    <h1>{{ proyecto.nombre }}</h1>
-  </div>
+{% block clase_body %}con-lateral{% endblock %}
+
+{% block lateral %}
+  <nav aria-label="Principal">
+    <a href="#contenido" aria-current="page">Resumen</a>
+    <a href="#tablero">Tablero</a>
+    <a href="#comentarios">Comentarios</a>
+  </nav>
+{% endblock %}
+
+{% block buscar %}
+  <label class="oculto" for="buscar">Buscar actividades</label>
+  <input type="search" id="buscar" placeholder="Buscar actividades…" data-buscar="[data-actividad]" autocomplete="off">
+{% endblock %}
+
+{% block acciones_barra %}
   <form method="post" action="{% url 'cliente:salir' %}">
     {% csrf_token %}<button class="secundario chico">Salir</button>
   </form>
+{% endblock %}
+
+{% block contenido %}
+<div class="portada">
+  <div>
+    <p class="tag">Avance del proyecto</p>
+    <h1>{{ proyecto.nombre }}</h1>
+    {% if proyecto.descripcion %}<p class="tenue">{{ proyecto.descripcion|linebreaksbr }}</p>{% endif %}
+  </div>
+  <div class="avance">
+    <div><span>Progreso total</span><strong>{{ avance }}%</strong></div>
+    <progress max="100" value="{{ avance }}" aria-label="Progreso total">{{ avance }}%</progress>
+  </div>
 </div>
-{% if proyecto.descripcion %}<section class="tarjeta"><p>{{ proyecto.descripcion|linebreaksbr }}</p></section>{% endif %}
 
 {% include "proyectos/_resumen.html" with ver_montos=proyecto.mostrar_montos es_admin=False %}
 
-<div class="tablero">
-  {% for columna in columnas %}
-    <section class="columna {{ columna.estado }}">
-      <h2>{{ columna.nombre }} ({{ columna.actividades|length }})</h2>
-      {% for a in columna.actividades %}
-        <article class="tarjeta{% if a.corriendo %} corriendo{% endif %}"
-                 data-actividad data-segundos="{{ a.seg|unlocalize }}"
-                 data-corriendo="{{ a.corriendo|yesno:'1,0' }}">
-          <h3>{{ a.titulo }}</h3>
-          {% if a.descripcion %}<p>{{ a.descripcion|linebreaksbr }}</p>{% endif %}
-          {% if a.corriendo %}<span class="en-vivo"><span class="punto" aria-hidden="true"></span>En curso</span>{% endif %}
-          <p class="contador">
-            <strong data-tiempo>{{ a.seg|duracion }}</strong>
-            {% if proyecto.mostrar_montos %}
-              <span data-clp>{{ a.monto.clp|clp }}</span>
-              <span data-uf>{{ a.monto.uf|uf }}</span>
-            {% endif %}
-          </p>
-          {% if a.terminada %}<p class="tenue">Terminada el {{ a.terminada|date:"d/m/Y H:i" }}</p>{% endif %}
-          {% if a.evidencias.all %}
-            <ul class="evidencias">
-              {% for e in a.evidencias.all %}
-                <li>
-                  <a href="{% url 'cliente:archivo' e.pk %}" {% if e.es_imagen %}target="_blank"{% endif %}><span aria-hidden="true">📎 </span>{{ e.nombre }}</a>
-                  <span class="tenue">{{ e.tamano|filesizeformat }}</span>
-                </li>
-              {% endfor %}
-            </ul>
-          {% endif %}
-        </article>
-      {% empty %}
-        <p class="tenue">Sin actividades.</p>
+<div class="distribucion">
+  <section class="tarjeta panel" id="tablero">
+    <h2>Tablero de actividades</h2>
+    <div class="tablero">
+      {% for columna in columnas %}
+        <section class="columna {{ columna.estado }}">
+          <h3 class="columna-titulo">{{ columna.nombre }} <span>{{ columna.actividades|length }}</span></h3>
+          {% for a in columna.actividades %}
+            <article class="tarjeta ficha {{ a.estado }}{% if a.corriendo %} corriendo{% endif %}"
+                     data-actividad data-segundos="{{ a.seg|unlocalize }}"
+                     data-corriendo="{{ a.corriendo|yesno:'1,0' }}">
+              <p class="folio">ACT-{{ a.pk }}</p>
+              <h4>{{ a.titulo }}</h4>
+              {% if a.descripcion %}<p class="tenue">{{ a.descripcion|linebreaksbr }}</p>{% endif %}
+              {% if a.corriendo %}<span class="en-vivo"><span class="punto" aria-hidden="true"></span>En curso</span>{% endif %}
+              <p class="contador">
+                <strong data-tiempo>{{ a.seg|duracion }}</strong>
+                {% if proyecto.mostrar_montos %}
+                  <span data-clp>{{ a.monto.clp|clp }}</span>
+                  <span data-uf>{{ a.monto.uf|uf }}</span>
+                {% endif %}
+              </p>
+              {% if a.terminada %}<p class="hecho">✓ Terminada el {{ a.terminada|date:"d/m/Y H:i" }}</p>{% endif %}
+              {% if a.evidencias.all %}
+                <ul class="evidencias">
+                  {% for e in a.evidencias.all %}
+                    <li>
+                      <a href="{% url 'cliente:archivo' e.pk %}" {% if e.es_imagen %}target="_blank"{% endif %}><span aria-hidden="true">📎 </span>{{ e.nombre }}</a>
+                      <span class="tenue">{{ e.tamano|filesizeformat }}</span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            </article>
+          {% empty %}
+            <p class="tenue">Sin actividades.</p>
+          {% endfor %}
+        </section>
       {% endfor %}
-    </section>
-  {% endfor %}
+    </div>
+  </section>
+  {% include "proyectos/_lateral_avance.html" %}
 </div>
 
 <section class="tarjeta" id="comentarios">

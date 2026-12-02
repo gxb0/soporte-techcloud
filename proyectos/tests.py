@@ -384,6 +384,20 @@ class VistaTest(BaseTest):
         )
         self.assertEqual(nuevo.actividades.get().estado, "pendiente")
 
+    def test_panel_muestra_avance(self):
+        Actividad.objects.create(proyecto=self.proyecto, titulo="Otra")
+        self.actividad.cambiar_estado("terminado")
+        self.client.force_login(self.admin)
+
+        detalle = self.client.get(reverse("proyectos:detalle", args=[self.proyecto.pk]))
+        self.assertEqual(detalle.context["avance"], 50)
+        self.assertEqual(detalle.context["recientes"][0]["texto"], "Terminada: Diseño")
+
+        lista = self.client.get(reverse("proyectos:lista"))
+        self.assertEqual(lista.context["totales"]["terminado"], 1)
+        self.assertEqual(lista.context["totales"]["total"], 2)
+        self.assertEqual(lista.context["avance"], 50)
+
     def test_cambio_de_estado(self):
         self.client.force_login(self.admin)
         ruta = reverse("proyectos:actividad_estado", args=[self.actividad.pk])

@@ -1,6 +1,25 @@
 {% extends "base.html" %}
 {% load formato %}
 {% block titulo %}Proyectos · TechCloud{% endblock %}
+
+{% block lateral_pie %}
+  <div class="lateral-tarjeta">
+    <span class="tenue">Contador activo</span>
+    {% if en_curso %}
+      <strong>{{ en_curso.actividad }}</strong>
+      <span class="mono">desde las {{ en_curso.inicio|date:"H:i" }}</span>
+    {% else %}
+      <strong>Sin contador</strong>
+      <span class="mono">en pausa</span>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block buscar %}
+  <label class="oculto" for="buscar">Buscar proyectos</label>
+  <input type="search" id="buscar" placeholder="Buscar proyectos, clientes…" data-buscar=".proyecto" autocomplete="off">
+{% endblock %}
+
 {% block contenido %}
 {% if en_curso %}
   <p class="aviso en-curso">
@@ -9,29 +28,49 @@
     ({{ en_curso.actividad.proyecto }}) · Contador andando desde las {{ en_curso.inicio|date:"H:i" }}.
   </p>
 {% endif %}
-<div class="encabezado">
+
+<div class="portada">
   <div>
-    <p class="tag">Panel</p>
+    <p class="tag">Panel / Soporte</p>
     <h1>Proyectos</h1>
+    <p class="tenue">{{ proyectos|length }} proyecto{{ proyectos|length|pluralize }}</p>
   </div>
-  <a class="boton" href="{% url 'proyectos:nuevo' %}">Nuevo proyecto</a>
+  <div class="avance">
+    <div><span>Progreso total</span><strong>{{ avance }}%</strong></div>
+    <progress max="100" value="{{ avance }}" aria-label="Progreso total">{{ avance }}%</progress>
+  </div>
 </div>
-<div class="rejilla">
-  {% for p in proyectos %}
-    <article class="tarjeta">
-      <p class="tag">{{ p.cliente }}</p>
-      <h2><a href="{% url 'proyectos:detalle' p.pk %}">{{ p.nombre }}</a></h2>
-      {% if p.no_leidos %}<p><a class="etiqueta" href="{% url 'proyectos:detalle' p.pk %}#comentarios">{{ p.no_leidos }} comentario{{ p.no_leidos|pluralize }} nuevo{{ p.no_leidos|pluralize }}</a></p>{% endif %}
-      <p class="metrica"><strong>{{ p.seg|duracion }}</strong> · {{ p.monto.clp|clp }} · {{ p.monto.uf|uf }}</p>
-      <p class="tenue">Pendientes: {{ p.conteo.pendiente }} · En proceso: {{ p.conteo.en_proceso }} · Terminadas: {{ p.conteo.terminado }}</p>
-      <p><code translate="no">{{ p.codigo }}</code></p>
-    </article>
-  {% empty %}
-    <section class="tarjeta">
-      <h2>Todavía no hay proyectos</h2>
-      <p class="tenue">Crea el primero para empezar a registrar actividades y tiempos.</p>
-      <a class="boton" href="{% url 'proyectos:nuevo' %}">Nuevo proyecto</a>
-    </section>
-  {% endfor %}
+
+<div class="indicadores">
+  <div class="indicador verde"><span>Tareas completadas</span><p><strong>{{ totales.terminado }}</strong> <small>/ {{ totales.total }}</small></p></div>
+  <div class="indicador cian"><span>En proceso</span><p><strong>{{ totales.en_proceso }}</strong> <small>{{ totales.pendiente }} pendiente{{ totales.pendiente|pluralize }}</small></p></div>
+  <div class="indicador rojo"><span>Comentarios nuevos</span><p><strong>{{ total_no_leidos }}</strong></p></div>
+  <div class="indicador ambar"><span>Tiempo registrado</span><p><strong>{{ total_seg|duracion }}</strong></p></div>
 </div>
+
+<section class="tarjeta panel">
+  <h2>Tablero de proyectos</h2>
+  <div class="rejilla">
+    {% for p in proyectos %}
+      <article class="tarjeta ficha proyecto">
+        <p class="folio">{{ p.cliente }}</p>
+        <h3><a href="{% url 'proyectos:detalle' p.pk %}">{{ p.nombre }}</a></h3>
+        {% if p.no_leidos %}<p><a class="etiqueta" href="{% url 'proyectos:detalle' p.pk %}#comentarios">{{ p.no_leidos }} comentario{{ p.no_leidos|pluralize }} nuevo{{ p.no_leidos|pluralize }}</a></p>{% endif %}
+        <div class="avance">
+          <div><span>Avance</span><strong>{{ p.avance }}%</strong></div>
+          <progress max="100" value="{{ p.avance }}" aria-label="Avance de {{ p.nombre }}">{{ p.avance }}%</progress>
+        </div>
+        <p class="metrica"><strong>{{ p.seg|duracion }}</strong> · {{ p.monto.clp|clp }} · {{ p.monto.uf|uf }}</p>
+        <p class="tenue">Pendientes: {{ p.conteo.pendiente }} · En proceso: {{ p.conteo.en_proceso }} · Terminadas: {{ p.conteo.terminado }}</p>
+        <p><code translate="no">{{ p.codigo }}</code></p>
+      </article>
+    {% empty %}
+      <article class="tarjeta ficha">
+        <h3>Todavía no hay proyectos</h3>
+        <p class="tenue">Crea el primero para empezar a registrar actividades y tiempos.</p>
+        <a class="boton" href="{% url 'proyectos:nuevo' %}">Nuevo proyecto</a>
+      </article>
+    {% endfor %}
+  </div>
+</section>
 {% endblock %}

@@ -20,6 +20,39 @@ from .models import Actividad, Comentario, Evidencia, Proyecto, Tramo, ValorUF
 solo_admin = user_passes_test(lambda u: u.is_active and u.is_staff)
 
 
+def porcentaje(parte, total):
+    return round(parte * 100 / total) if total else 0
+
+
+def contar_estados(conteo):
+    """Cantidad por estado, con ceros incluidos, más el total."""
+    totales = {estado.value: conteo[estado.value] for estado in Actividad.Estado}
+    totales["total"] = sum(totales.values())
+    return totales
+
+
+def actividad_reciente(actividades, comentarios, limite=4):
+    """Últimos términos, archivos y comentarios, del más nuevo al más antiguo."""
+    eventos = [
+        {"tipo": "terminada", "fecha": a.terminada, "texto": f"Terminada: {a.titulo}"}
+        for a in actividades if a.terminada
+    ]
+    eventos += [
+        {"tipo": "archivo", "fecha": e.subida, "texto": f"Archivo: {e.nombre}"}
+        for a in actividades for e in a.evidencias.all()
+    ]
+    eventos += [
+        {
+            "tipo": "comentario",
+            "fecha": c.creado,
+            "texto": "Comentario del cliente" if c.autor == Comentario.Autor.CLIENTE
+            else "Respuesta de TechCloud",
+        }
+        for c in comentarios
+    ]
+    return sorted(eventos, key=lambda e: e["fecha"], reverse=True)[:limite]
+
+
 def volver_a_actividad(actividad):
     url = reverse("proyectos:detalle", args=[actividad.proyecto_id])
     return redirect(f"{url}#a{actividad.pk}")
@@ -40,12 +73,18 @@ def lista(request):
         p.conteo = Counter(a.estado for a in actividades)
         p.seg = sum(a.segundos(ahora) for a in actividades)
         p.monto = cobro.calcular(p, p.seg, uf)
+        p.avance = porcentaje(p.conteo["terminado"], len(actividades))
+    totales = contar_estados(sum((p.conteo for p in proyectos), Counter()))
     en_curso = (
         Tramo.objects.filter(fin__isnull=True)
         .select_related("actividad__proyecto").first()
     )
     return render(request, "proyectos/lista.html", {
         "proyectos": proyectos, "en_curso": en_curso,
+        "totales": totales,
+        "avance": porcentaje(totales["terminado"], totales["total"]),
+        "total_seg": sum(p.seg for p in proyectos),
+        "total_no_leidos": sum(no_leidos.values()),
     })
 
 
@@ -77,8 +116,20 @@ def resumen_proyecto(proyecto):
         a.seg = a.segundos(ahora)
         a.monto = cobro.calcular(proyecto, a.seg, uf)
     total_seg = sum(a.seg for a in actividades)
+    totales = contar_estados(Counter(a.estado for a in actividades))
     return {
         "proyecto": proyecto,
+        "totales": totales,
+        "avance": porcentaje(totales["terminado"], totales["total"]),
+        "estados_avance": [
+            {
+                "estado": estado,
+                "nombre": estado.label,
+                "porcentaje": porcentaje(totales[estado.value], totales["total"]),
+            }
+            for estado in Actividad.Estado
+        ],
+        "recientes": actividad_reciente(actividades, proyecto.comentarios.all()),
         "columnas": [
             {
                 "estado": estado,

@@ -19,6 +19,23 @@
     setTimeout(() => { boton.textContent = original; }, 2000);
   });
 
+  // <input data-buscar="selector">: oculta los elementos que no contienen el texto.
+  document.addEventListener("input", (evento) => {
+    const campo = evento.target.closest("[data-buscar]");
+    if (!campo) return;
+    const texto = campo.value.trim().toLocaleLowerCase("es");
+    for (const el of document.querySelectorAll(campo.dataset.buscar)) {
+      el.hidden = !el.textContent.toLocaleLowerCase("es").includes(texto);
+    }
+  });
+
+  // Un enlace a un <details> plegado (p. ej. "Nueva actividad") también lo abre.
+  document.addEventListener("click", (evento) => {
+    const enlace = evento.target.closest('a[href^="#"]');
+    const destino = enlace && document.getElementById(enlace.hash.slice(1));
+    if (destino && destino.tagName === "DETAILS") destino.open = true;
+  });
+
   // <form data-enviando="Subiendo…">: evita el doble envío y muestra el progreso.
   document.addEventListener("submit", (evento) => {
     const form = evento.target;

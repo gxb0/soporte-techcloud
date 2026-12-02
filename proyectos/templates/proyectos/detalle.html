@@ -1,21 +1,140 @@
 {% extends "base.html" %}
 {% load static l10n formato %}
 {% block titulo %}{{ proyecto.nombre }} · TechCloud{% endblock %}
-{% block contenido %}
-<p><a href="{% url 'proyectos:lista' %}">← Proyectos</a></p>
-<div class="encabezado">
-  <div>
-    <p class="tag">{{ proyecto.cliente }}</p>
-    <h1>{{ proyecto.nombre }}</h1>
+
+{% block lateral_extra %}
+  <p class="lateral-titulo">Este proyecto</p>
+  <a href="#tablero">Tablero</a>
+  <a href="#comentarios">Comentarios</a>
+  <a href="#acceso">Acceso del cliente</a>
+{% endblock %}
+
+{% block lateral_pie %}
+  <div class="lateral-tarjeta">
+    <span class="tenue">Cliente</span>
+    <strong>{{ proyecto.cliente }}</strong>
+    <span class="mono">desde {{ proyecto.creado|date:"d/m/Y" }}</span>
   </div>
-  <div class="acciones">
-    <a class="boton secundario" href="{% url 'proyectos:editar' proyecto.pk %}">Editar</a>
-    <a class="boton peligro" href="{% url 'proyectos:eliminar' proyecto.pk %}">Eliminar</a>
+{% endblock %}
+
+{% block buscar %}
+  <label class="oculto" for="buscar">Buscar actividades</label>
+  <input type="search" id="buscar" placeholder="Buscar actividades…" data-buscar="[data-actividad]" autocomplete="off">
+{% endblock %}
+
+{% block acciones_barra %}
+  <a class="boton" href="#nueva"><span aria-hidden="true">+ </span>Nueva actividad</a>
+{% endblock %}
+
+{% block contenido %}
+<div class="portada">
+  <div>
+    <p class="tag"><a href="{% url 'proyectos:lista' %}">Proyectos</a> / {{ proyecto.cliente }}</p>
+    <h1>{{ proyecto.nombre }}</h1>
+    <div class="acciones">
+      <a class="boton secundario chico" href="{% url 'proyectos:editar' proyecto.pk %}">Editar</a>
+      <a class="boton peligro chico" href="{% url 'proyectos:eliminar' proyecto.pk %}">Eliminar</a>
+    </div>
+  </div>
+  <div class="avance">
+    <div><span>Progreso total</span><strong>{{ avance }}%</strong></div>
+    <progress max="100" value="{{ avance }}" aria-label="Progreso total">{{ avance }}%</progress>
   </div>
 </div>
+{% if proyecto.descripcion %}<p class="tenue">{{ proyecto.descripcion|linebreaksbr }}</p>{% endif %}
 
-<section class="tarjeta">
-  {% if proyecto.descripcion %}<p>{{ proyecto.descripcion|linebreaksbr }}</p>{% endif %}
+{% include "proyectos/_resumen.html" with ver_montos=True es_admin=True %}
+
+<details class="tarjeta" id="nueva" {% if form.errors %}open{% endif %}>
+  <summary>Agregar actividad</summary>
+  <form method="post" data-enviando="Agregando…">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button>Agregar actividad</button>
+  </form>
+</details>
+
+<div class="distribucion">
+  <section class="tarjeta panel" id="tablero">
+    <h2>Tablero de actividades</h2>
+    <div class="tablero">
+      {% for columna in columnas %}
+        <section class="columna {{ columna.estado }}">
+          <h3 class="columna-titulo">{{ columna.nombre }} <span>{{ columna.actividades|length }}</span></h3>
+          {% for a in columna.actividades %}
+            <article class="tarjeta ficha {{ a.estado }}{% if a.corriendo %} corriendo{% endif %}" id="a{{ a.pk }}"
+                     data-actividad data-segundos="{{ a.seg|unlocalize }}"
+                     data-corriendo="{{ a.corriendo|yesno:'1,0' }}">
+              <p class="folio">ACT-{{ a.pk }}</p>
+              <h4>{{ a.titulo }}</h4>
+              {% if a.descripcion %}<p class="tenue">{{ a.descripcion|linebreaksbr }}</p>{% endif %}
+              {% if a.corriendo %}<span class="en-vivo"><span class="punto" aria-hidden="true"></span>En curso</span>{% endif %}
+              <p class="contador">
+                <strong data-tiempo>{{ a.seg|duracion }}</strong>
+                <span data-clp>{{ a.monto.clp|clp }}</span>
+                <span data-uf>{{ a.monto.uf|uf }}</span>
+              </p>
+              {% if a.corriendo %}
+                <form method="post" action="{% url 'proyectos:actividad_pausar' a.pk %}">
+                  {% csrf_token %}<button class="pausar chico"><span aria-hidden="true">⏸ </span>Pausar</button>
+                </form>
+              {% elif a.estado != "terminado" %}
+                <form method="post" action="{% url 'proyectos:actividad_iniciar' a.pk %}">
+                  {% csrf_token %}<button class="iniciar chico"><span aria-hidden="true">▶ </span>{% if a.seg %}Retomar{% else %}Iniciar{% endif %}</button>
+                </form>
+              {% endif %}
+              {% if a.terminada %}<p class="hecho">✓ Terminada el {{ a.terminada|date:"d/m/Y H:i" }}</p>{% endif %}
+
+              {% if a.evidencias.all %}
+                <ul class="evidencias">
+                  {% for e in a.evidencias.all %}
+                    <li>
+                      <a href="{% url 'proyectos:evidencia' e.pk %}" {% if e.es_imagen %}target="_blank"{% endif %}><span aria-hidden="true">📎 </span>{{ e.nombre }}</a>
+                      <span class="tenue">{{ e.tamano|filesizeformat }}</span>
+                      <form method="post" action="{% url 'proyectos:evidencia_eliminar' e.pk %}"
+                            onsubmit="return confirm('¿Eliminar «{{ e.nombre|escapejs }}»?')">
+                        {% csrf_token %}<button class="enlace" aria-label="Eliminar {{ e.nombre }}">✕</button>
+                      </form>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+
+              <details class="opciones">
+                <summary>Opciones</summary>
+                <form method="post" enctype="multipart/form-data" data-enviando="Subiendo…"
+                      action="{% url 'proyectos:evidencia_subir' a.pk %}">
+                  {% csrf_token %}
+                  <label for="archivo-{{ a.pk }}">Adjuntar evidencia<span class="oculto"> a «{{ a.titulo }}»</span></label>
+                  <input type="file" name="archivo" id="archivo-{{ a.pk }}" accept="{{ extensiones }}" required>
+                  <button class="chico">Subir archivo</button>
+                </form>
+                <form class="acciones" method="post" action="{% url 'proyectos:actividad_estado' a.pk %}">
+                  {% csrf_token %}
+                  <span class="tenue">Mover a:</span>
+                  {% for valor, nombre in estados %}
+                    {% if valor != a.estado %}<button class="secundario chico" name="estado" value="{{ valor }}">{{ nombre }}</button>{% endif %}
+                  {% endfor %}
+                </form>
+                <p class="tenue">
+                  <a href="{% url 'proyectos:actividad_editar' a.pk %}">Editar</a> ·
+                  <a href="{% url 'admin:proyectos_actividad_change' a.pk %}">Corregir tiempos</a> ·
+                  <a href="{% url 'proyectos:actividad_eliminar' a.pk %}">Eliminar</a>
+                </p>
+              </details>
+            </article>
+          {% empty %}
+            <p class="tenue">Sin actividades.</p>
+          {% endfor %}
+        </section>
+      {% endfor %}
+    </div>
+  </section>
+  {% include "proyectos/_lateral_avance.html" %}
+</div>
+
+<section class="tarjeta" id="acceso">
+  <h2>Acceso del cliente</h2>
   <div class="acciones">
     <span><strong>Código del cliente:</strong> <code translate="no">{{ proyecto.codigo }}</code></span>
     <button type="button" class="secundario chico" data-copiar="{{ proyecto.codigo }}">Copiar código</button>
@@ -39,89 +158,6 @@
     <a href="{% url 'proyectos:editar' proyecto.pk %}">Cambiar</a>
   </p>
 </section>
-
-{% include "proyectos/_resumen.html" with ver_montos=True es_admin=True %}
-
-<details class="tarjeta" {% if form.errors %}open{% endif %}>
-  <summary>Agregar actividad</summary>
-  <form method="post" data-enviando="Agregando…">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button>Agregar actividad</button>
-  </form>
-</details>
-
-<div class="tablero">
-  {% for columna in columnas %}
-    <section class="columna {{ columna.estado }}">
-      <h2>{{ columna.nombre }} ({{ columna.actividades|length }})</h2>
-      {% for a in columna.actividades %}
-        <article class="tarjeta{% if a.corriendo %} corriendo{% endif %}" id="a{{ a.pk }}"
-                 data-actividad data-segundos="{{ a.seg|unlocalize }}"
-                 data-corriendo="{{ a.corriendo|yesno:'1,0' }}">
-          <h3>{{ a.titulo }}</h3>
-          {% if a.descripcion %}<p>{{ a.descripcion|linebreaksbr }}</p>{% endif %}
-          {% if a.corriendo %}<span class="en-vivo"><span class="punto" aria-hidden="true"></span>En curso</span>{% endif %}
-          <p class="contador">
-            <strong data-tiempo>{{ a.seg|duracion }}</strong>
-            <span data-clp>{{ a.monto.clp|clp }}</span>
-            <span data-uf>{{ a.monto.uf|uf }}</span>
-          </p>
-          {% if a.corriendo %}
-            <form method="post" action="{% url 'proyectos:actividad_pausar' a.pk %}">
-              {% csrf_token %}<button class="pausar"><span aria-hidden="true">⏸ </span>Pausar</button>
-            </form>
-          {% elif a.estado != "terminado" %}
-            <form method="post" action="{% url 'proyectos:actividad_iniciar' a.pk %}">
-              {% csrf_token %}<button class="iniciar"><span aria-hidden="true">▶ </span>{% if a.seg %}Retomar{% else %}Iniciar{% endif %}</button>
-            </form>
-          {% endif %}
-          {% if a.terminada %}<p class="tenue">Terminada el {{ a.terminada|date:"d/m/Y H:i" }}</p>{% endif %}
-
-          {% if a.evidencias.all %}
-            <ul class="evidencias">
-              {% for e in a.evidencias.all %}
-                <li>
-                  <a href="{% url 'proyectos:evidencia' e.pk %}" {% if e.es_imagen %}target="_blank"{% endif %}><span aria-hidden="true">📎 </span>{{ e.nombre }}</a>
-                  <span class="tenue">{{ e.tamano|filesizeformat }}</span>
-                  <form method="post" action="{% url 'proyectos:evidencia_eliminar' e.pk %}"
-                        onsubmit="return confirm('¿Eliminar «{{ e.nombre|escapejs }}»?')">
-                    {% csrf_token %}<button class="enlace" aria-label="Eliminar {{ e.nombre }}">✕</button>
-                  </form>
-                </li>
-              {% endfor %}
-            </ul>
-          {% endif %}
-          <details>
-            <summary class="tenue">Adjuntar evidencia</summary>
-            <form method="post" enctype="multipart/form-data" data-enviando="Subiendo…"
-                  action="{% url 'proyectos:evidencia_subir' a.pk %}">
-              {% csrf_token %}
-              <label class="oculto" for="archivo-{{ a.pk }}">Archivo de evidencia para «{{ a.titulo }}»</label>
-              <input type="file" name="archivo" id="archivo-{{ a.pk }}" accept="{{ extensiones }}" required>
-              <button>Subir archivo</button>
-            </form>
-          </details>
-
-          <form class="acciones" method="post" action="{% url 'proyectos:actividad_estado' a.pk %}">
-            {% csrf_token %}
-            <span class="tenue">Mover a:</span>
-            {% for valor, nombre in estados %}
-              {% if valor != a.estado %}<button class="secundario" name="estado" value="{{ valor }}">{{ nombre }}</button>{% endif %}
-            {% endfor %}
-          </form>
-          <p class="tenue">
-            <a href="{% url 'proyectos:actividad_editar' a.pk %}">Editar</a> ·
-            <a href="{% url 'admin:proyectos_actividad_change' a.pk %}">Corregir tiempos</a> ·
-            <a href="{% url 'proyectos:actividad_eliminar' a.pk %}">Eliminar</a>
-          </p>
-        </article>
-      {% empty %}
-        <p class="tenue">Sin actividades.</p>
-      {% endfor %}
-    </section>
-  {% endfor %}
-</div>
 
 <section class="tarjeta" id="comentarios">
   <h2>Comentarios</h2>

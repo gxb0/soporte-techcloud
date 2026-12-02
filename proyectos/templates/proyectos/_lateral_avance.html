@@ -1,0 +1,20 @@
+{% comment %}Right column: progress by state and recent activity.{% endcomment %}
+<aside class="tarjeta panel" aria-label="Avance y actividad reciente">
+  <h2>Avance por estado</h2>
+  <ul class="hitos">
+    {% for e in estados_avance %}
+      <li class="{{ e.estado }}">
+        <div><span>{{ e.nombre }}</span><span class="mono">{{ e.porcentaje }}%</span></div>
+        <progress max="100" value="{{ e.porcentaje }}" aria-label="{{ e.nombre }}">{{ e.porcentaje }}%</progress>
+      </li>
+    {% endfor %}
+  </ul>
+  <h3>Actividad reciente</h3>
+  <ul class="recientes">
+    {% for r in recientes %}
+      <li class="{{ r.tipo }}"><span>{{ r.texto }}</span><span class="tenue">{{ r.fecha|date:"d/m H:i" }}</span></li>
+    {% empty %}
+      <li class="tenue">Sin movimientos todavía.</li>
+    {% endfor %}
+  </ul>
+</aside>
