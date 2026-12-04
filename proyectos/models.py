@@ -3,12 +3,15 @@ import uuid
 from decimal import Decimal
 from pathlib import Path
 
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import F, Q
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
+
+# Retención de la boleta de honorarios en 2026 (sube a 16% en 2027 y 17% en 2028).
+RETENCION_BOLETA = Decimal("15.25")
 
 # Sin 0/O ni 1/I/L para que el cliente no se confunda al escribirlo.
 ALFABETO_CODIGO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -45,6 +48,12 @@ class Proyecto(models.Model):
         "valor hora", max_digits=12, decimal_places=4,
         validators=[MinValueValidator(Decimal("0"))],
     )
+    retencion_boleta = models.DecimalField(
+        "retención boleta de honorarios (%)", max_digits=5, decimal_places=2,
+        default=RETENCION_BOLETA,
+        validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("50"))],
+        help_text="Se usa para calcular el total con boleta (15,25% en 2026).",
+    )
     creado = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -52,6 +61,10 @@ class Proyecto(models.Model):
 
     def __str__(self):
         return self.nombre
+
+    @property
+    def ultima_firma(self):
+        return self.firmas.order_by("-creada", "-pk").first()
 
     def regenerar_codigo(self):
         self.codigo = generar_codigo()
@@ -218,6 +231,39 @@ class Comentario(models.Model):
 
     def __str__(self):
         return f"{self.get_autor_display()}: {self.texto[:40]}"
+
+
+class Firma(models.Model):
+    """Aceptación o rechazo del resumen por parte del cliente, con su RUT.
+
+    Guarda los totales del momento, porque el proyecto puede seguir cambiando.
+    """
+
+    proyecto = models.ForeignKey(
+        Proyecto, on_delete=models.CASCADE, related_name="firmas"
+    )
+    rut = models.CharField("RUT", max_length=12)
+    acepta = models.BooleanField()
+    creada = models.DateTimeField(auto_now_add=True)
+    ip = models.CharField(max_length=45, blank=True)
+    navegador = models.CharField(max_length=255, blank=True)
+    segundos = models.PositiveBigIntegerField(default=0)
+    total_clp = models.DecimalField(max_digits=14, decimal_places=0, null=True, blank=True)
+    total_uf = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)
+    retencion = models.DecimalField(max_digits=5, decimal_places=2)
+    total_con_boleta_clp = models.DecimalField(
+        max_digits=14, decimal_places=0, null=True, blank=True
+    )
+
+    class Meta:
+        ordering = ["-creada", "-pk"]
+
+    def __str__(self):
+        return f"{self.rut} {'acepta' if self.acepta else 'no acepta'} · {self.proyecto}"
+
+    @property
+    def decision(self):
+        return "Aceptado" if self.acepta else "No aceptado"
 
 
 class ValorUF(models.Model):

@@ -116,3 +116,19 @@ def calcular(proyecto, segundos, uf):
         clp=_redondear(t.clp * horas if t.clp is not None else None, "1"),
         uf=_redondear(t.uf * horas if t.uf is not None else None, "0.0001"),
     )
+
+
+def con_boleta(monto, retencion):
+    """Monto bruto de la boleta de honorarios para recibir `monto` líquido.
+
+    Al bruto se le descuenta la retención (`retencion` en %), así que se
+    divide por (1 - retención): con 15,25%, $100.000 líquidos son $117.994.
+    """
+    factor = 1 - Decimal(retencion) / 100
+    if factor <= 0:
+        raise ValueError("La retención debe ser menor que 100%.")
+
+    def bruto(valor, paso):
+        return None if valor is None else _redondear(valor / factor, paso)
+
+    return Monto(clp=bruto(monto.clp, "1"), uf=bruto(monto.uf, "0.0001"))

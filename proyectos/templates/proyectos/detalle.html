@@ -6,6 +6,7 @@
   <p class="lateral-titulo">Este proyecto</p>
   <a href="#tablero">Tablero</a>
   <a href="#comentarios">Comentarios</a>
+  <a href="#firmas">Firma del cliente</a>
   <a href="#acceso">Acceso del cliente</a>
 {% endblock %}
 
@@ -33,6 +34,7 @@
     <h1>{{ proyecto.nombre }}</h1>
     <div class="acciones">
       <a class="boton secundario chico" href="{% url 'proyectos:editar' proyecto.pk %}">Editar</a>
+      <a class="boton secundario chico" href="{% url 'proyectos:pdf' proyecto.pk %}">Resumen PDF</a>
       <a class="boton peligro chico" href="{% url 'proyectos:eliminar' proyecto.pk %}">Eliminar</a>
     </div>
   </div>
@@ -132,6 +134,30 @@
   </section>
   {% include "proyectos/_lateral_avance.html" %}
 </div>
+
+<section class="tarjeta" id="firmas">
+  <h2>Firma del cliente</h2>
+  {% if firmas %}
+    <table>
+      <thead><tr><th>Fecha</th><th>RUT</th><th>Decisión</th><th>Tiempo</th><th>Sin boleta</th><th>Con boleta</th><th>IP</th></tr></thead>
+      <tbody>
+        {% for f in firmas %}
+          <tr>
+            <td>{{ f.creada|date:"d/m/Y H:i" }}</td>
+            <td>{{ f.rut }}</td>
+            <td class="{% if f.acepta %}hecho{% else %}alerta{% endif %}">{{ f.decision }}</td>
+            <td class="mono">{{ f.segundos|duracion }}</td>
+            <td>{{ f.total_clp|clp }}</td>
+            <td>{{ f.total_con_boleta_clp|clp }}</td>
+            <td class="tenue">{{ f.ip }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="tenue">El cliente aún no ha aceptado ni rechazado el resumen.</p>
+  {% endif %}
+</section>
 
 <section class="tarjeta" id="acceso">
   <h2>Acceso del cliente</h2>

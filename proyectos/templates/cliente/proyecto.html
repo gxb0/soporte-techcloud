@@ -7,6 +7,7 @@
   <nav aria-label="Principal">
     <a href="#contenido" aria-current="page">Resumen</a>
     <a href="#tablero">Tablero</a>
+    <a href="#firma">Resumen y firma</a>
     <a href="#comentarios">Comentarios</a>
   </nav>
 {% endblock %}
@@ -17,6 +18,7 @@
 {% endblock %}
 
 {% block acciones_barra %}
+  <a class="boton secundario chico" href="{% url 'cliente:pdf' %}">Descargar resumen PDF</a>
   <form method="post" action="{% url 'cliente:salir' %}">
     {% csrf_token %}<button class="secundario chico">Salir</button>
   </form>
@@ -80,6 +82,32 @@
   </section>
   {% include "proyectos/_lateral_avance.html" %}
 </div>
+
+<section class="tarjeta" id="firma">
+  <h2>Resumen y firma</h2>
+  <p class="tenue">
+    Descarga el resumen con lo realizado, el tiempo{% if proyecto.mostrar_montos %} y el costo con y sin boleta de honorarios{% endif %}.
+  </p>
+  <p><a class="boton secundario chico" href="{% url 'cliente:pdf' %}">Descargar resumen PDF</a></p>
+  {% if firma %}
+    <p class="aviso{% if not firma.acepta %} error{% endif %}">
+      <strong>{{ firma.decision }}</strong> por RUT {{ firma.rut }} el {{ firma.creada|date:"d/m/Y H:i" }}{% if proyecto.mostrar_montos and firma.total_clp is not None %}, con un total de {{ firma.total_clp|clp }} sin boleta y {{ firma.total_con_boleta_clp|clp }} con boleta{% endif %}.
+      {% if firma.segundos != total_seg %}<br><span class="tenue">El proyecto cambió desde entonces. Puedes volver a firmar.</span>{% endif %}
+    </p>
+  {% endif %}
+  <form method="post" action="{% url 'cliente:firmar' %}" class="firma" data-enviando="Registrando…">
+    {% csrf_token %}
+    <p>
+      <label for="{{ form_firma.rut.id_for_label }}">{{ form_firma.rut.label }}</label>
+      {{ form_firma.rut }}
+    </p>
+    <p class="tenue">Al presionar un botón quedan registrados tu RUT, la fecha y los totales actuales del proyecto.</p>
+    <div class="acciones">
+      <button name="decision" value="acepto">Acepto</button>
+      <button name="decision" value="no_acepto" class="peligro">No acepto</button>
+    </div>
+  </form>
+</section>
 
 <section class="tarjeta" id="comentarios">
   <h2>Comentarios</h2>

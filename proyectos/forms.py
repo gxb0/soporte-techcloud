@@ -3,7 +3,7 @@ from pathlib import Path
 
 from django import forms
 
-from .models import Actividad, Comentario, Evidencia, Proyecto
+from .models import RETENCION_BOLETA, Actividad, Comentario, Evidencia, Proyecto
 
 EXTENSIONES_PERMITIDAS = {
     ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp",
@@ -33,9 +33,18 @@ class ProyectoForm(SinAutocompletar, forms.ModelForm):
         model = Proyecto
         fields = [
             "nombre", "cliente", "descripcion",
-            "moneda", "valor_hora", "acceso_cliente", "mostrar_montos",
+            "moneda", "valor_hora", "retencion_boleta",
+            "acceso_cliente", "mostrar_montos",
         ]
         widgets = {"descripcion": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["retencion_boleta"].required = False
+
+    def clean_retencion_boleta(self):
+        valor = self.cleaned_data.get("retencion_boleta")
+        return RETENCION_BOLETA if valor is None else valor
 
     def clean(self):
         datos = super().clean()
@@ -100,6 +109,42 @@ class ComentarioForm(SinAutocompletar, forms.ModelForm):
         campo.empty_label = "General (todo el proyecto)"
         if not cliente:
             del self.fields["nombre"]
+
+
+def normalizar_rut(texto):
+    """'12345678k' o '12.345.678-K' -> '12.345.678-K'. None si no es válido."""
+    limpio = re.sub(r"[^0-9K]", "", (texto or "").upper())
+    if not 2 <= len(limpio) <= 9 or not limpio[:-1].isdigit():
+        return None
+    cuerpo, dv = limpio[:-1].lstrip("0"), limpio[-1]
+    if not cuerpo:
+        return None
+    suma, factor = 0, 2
+    for digito in reversed(cuerpo):
+        suma += int(digito) * factor
+        factor = 2 if factor == 7 else factor + 1
+    esperado = {11: "0", 10: "K"}.get(11 - suma % 11, str(11 - suma % 11))
+    if dv != esperado:
+        return None
+    return f"{int(cuerpo):,}".replace(",", ".") + f"-{dv}"
+
+
+class FirmaForm(forms.Form):
+    rut = forms.CharField(
+        label="Tu RUT", max_length=14,
+        widget=forms.TextInput(attrs={
+            "autocomplete": "off", "inputmode": "text",
+            "spellcheck": "false", "placeholder": "12.345.678-9",
+        }),
+    )
+    # Llega desde el botón que se presione ("Acepto" o "No acepto").
+    decision = forms.ChoiceField(choices=[("acepto", "Acepto"), ("no_acepto", "No acepto")])
+
+    def clean_rut(self):
+        rut = normalizar_rut(self.cleaned_data["rut"])
+        if rut is None:
+            raise forms.ValidationError("El RUT no es válido. Revisa el dígito verificador.")
+        return rut
 
 
 class CodigoForm(forms.Form):
