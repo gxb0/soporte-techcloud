@@ -1,4 +1,13 @@
 /* Panel (tema oscuro y claro): barra lateral, barra superior, indicadores y tablero. */
+/* Inter (versión variable, 100-900), incluida en el sistema. Licencia: fonts/Inter-LICENSE.txt (SIL OFL 1.1). */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/InterVariable.woff2") format("woff2");
+}
+
 :root {
   --bg: #f4f6fb; --bg2: #ffffff; --card: #ffffff; --card2: #f8fafc; --campo: #ffffff; --line: #e5e9f2;
   --tx: #0f172a; --mut: #64748b; --ac: #4f46e5; --ac2: #06b6d4;
