@@ -42,10 +42,10 @@
 </div>
 
 <div class="indicadores">
-  <div class="indicador verde"><span>Tareas completadas</span><p><strong>{{ totales.terminado }}</strong> <small>/ {{ totales.total }}</small></p></div>
-  <div class="indicador cian"><span>En proceso</span><p><strong>{{ totales.en_proceso }}</strong> <small>{{ totales.pendiente }} pendiente{{ totales.pendiente|pluralize }}</small></p></div>
-  <div class="indicador rojo"><span>Comentarios nuevos</span><p><strong>{{ total_no_leidos }}</strong></p></div>
-  <div class="indicador ambar"><span>Tiempo registrado</span><p><strong>{{ total_seg|duracion }}</strong></p></div>
+  <div class="indicador verde" data-icono="check"><span>Tareas completadas</span><p><strong>{{ totales.terminado }}</strong> <small>/ {{ totales.total }}</small></p></div>
+  <div class="indicador cian" data-icono="proceso"><span>En proceso</span><p><strong>{{ totales.en_proceso }}</strong> <small>{{ totales.pendiente }} pendiente{{ totales.pendiente|pluralize }}</small></p></div>
+  <div class="indicador rojo" data-icono="comentario"><span>Comentarios nuevos</span><p><strong>{{ total_no_leidos }}</strong></p></div>
+  <div class="indicador ambar" data-icono="reloj"><span>Tiempo registrado</span><p><strong>{{ total_seg|duracion }}</strong></p></div>
 </div>
 
 <section class="tarjeta panel">
