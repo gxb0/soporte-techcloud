@@ -80,7 +80,7 @@ progress { display: block; width: 100%; height: 6px; appearance: none; border: 0
 progress::-webkit-progress-bar { background: var(--line); }
 progress::-webkit-progress-value { background: linear-gradient(90deg, var(--ac), var(--ac2)); border-radius: 99px; }
 progress::-moz-progress-bar { background: var(--ac); border-radius: 99px; }
-.indicadores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.4rem; }
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 1.4rem; }
 .indicador { --tono: var(--ac); background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.15rem; overflow-wrap: anywhere; }
 .indicador.verde { --tono: var(--ok); } .indicador.rojo { --tono: var(--danger); }
 .indicador.ambar { --tono: var(--warn); } .indicador.indigo { --tono: var(--ac2); }
@@ -89,6 +89,9 @@ progress::-moz-progress-bar { background: var(--ac); border-radius: 99px; }
 .indicador p { margin: .6rem 0 0; font-variant-numeric: tabular-nums; }
 .indicador strong { font-size: clamp(1.25rem, 2.2vw, 1.75rem); line-height: 1.2; }
 .indicador small { color: var(--mut); font-size: .85rem; }
+.indicador > small { display: block; margin-top: .2rem; font-size: .78rem; }
+.firma { max-width: 360px; }
+.firma input { font-family: var(--mono); letter-spacing: .05em; }
 .indicadores .nota { grid-column: 1 / -1; margin: -.35rem 0 0; }
 
 /* Etiqueta tipo consola sobre los títulos (como en techcloud.cl) */
@@ -244,14 +247,10 @@ td { padding: .45rem 0; border-bottom: 1px solid var(--line); }
   .con-lateral .pagina { margin-left: 0; }
   .lateral nav { flex-direction: row; flex-wrap: wrap; align-items: center; }
   .lateral-titulo, .lateral-tarjeta { display: none; }
-  .indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   .tablero { grid-template-columns: 1fr; }
   .avatar { display: none; }
-}
-@media (max-width: 440px) {
-  .indicadores { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

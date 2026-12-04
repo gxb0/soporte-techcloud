@@ -1,19 +1,22 @@
 """Vistas del cliente: acceso solo con el código del proyecto, sin usuario."""
 
 from django.contrib import messages
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from . import limites
-from .forms import CodigoForm, ComentarioForm
-from .models import Comentario, Evidencia, Proyecto
-from .views import resumen_proyecto, servir_evidencia
+from .forms import CodigoForm, ComentarioForm, FirmaForm
+from .models import Comentario, Evidencia, Firma, Proyecto
+from .pdf import resumen_pdf
+from .views import nombre_pdf, resumen_proyecto, servir_evidencia
 
 CLAVE_SESION = "codigo_cliente"
 INTENTOS_CODIGO = 10          # intentos fallidos permitidos por IP...
 VENTANA_CODIGO = 15 * 60      # ...en este tiempo (segundos)
 COMENTARIOS_POR_HORA = 20
+FIRMAS_POR_HORA = 10
 
 
 def proyecto_de_sesion(request):
@@ -75,6 +78,51 @@ def proyecto(request):
         **resumen_proyecto(proyecto),
         "comentarios": proyecto.comentarios.select_related("actividad"),
         "form": form,
+        "form_firma": FirmaForm(),
+    })
+
+
+@require_POST
+def firmar(request):
+    proyecto = proyecto_de_sesion(request)
+    if proyecto is None:
+        return redirect("cliente:ingresar")
+    volver = redirect(reverse("cliente:proyecto") + "#firma")
+    clave = f"firmas-{proyecto.pk}-{limites.ip_cliente(request)}"
+    if limites.superado(clave, FIRMAS_POR_HORA):
+        messages.error(request, "Demasiados intentos de firma. Intenta más tarde.")
+        return volver
+    form = FirmaForm(request.POST)
+    if not form.is_valid():
+        errores = form.errors.get("rut") or ["Elige «Acepto» o «No acepto»."]
+        messages.error(request, " ".join(errores))
+        return volver
+
+    datos = resumen_proyecto(proyecto)
+    firma = Firma.objects.create(
+        proyecto=proyecto,
+        rut=form.cleaned_data["rut"],
+        acepta=form.cleaned_data["decision"] == "acepto",
+        ip=limites.ip_cliente(request)[:45],
+        navegador=request.META.get("HTTP_USER_AGENT", "")[:255],
+        segundos=datos["total_seg"],
+        total_clp=datos["total_monto"].clp,
+        total_uf=datos["total_monto"].uf,
+        retencion=proyecto.retencion_boleta,
+        total_con_boleta_clp=datos["total_boleta"].clp,
+    )
+    limites.registrar(clave, 3600)
+    messages.success(request, f"Quedó registrado: {firma.decision.lower()} (RUT {firma.rut}).")
+    return volver
+
+
+def descargar_pdf(request):
+    proyecto = proyecto_de_sesion(request)
+    if proyecto is None:
+        return redirect("cliente:ingresar")
+    contenido = resumen_pdf(resumen_proyecto(proyecto), ver_montos=proyecto.mostrar_montos)
+    return HttpResponse(contenido, content_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="{nombre_pdf(proyecto)}"',
     })
 
 

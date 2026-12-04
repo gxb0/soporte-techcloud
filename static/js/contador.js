@@ -9,6 +9,7 @@
 
   const clpHora = total.dataset.clpHora ? parseFloat(total.dataset.clpHora) : null;
   const ufHora = total.dataset.ufHora ? parseFloat(total.dataset.ufHora) : null;
+  const retencion = total.dataset.retencion ? parseFloat(total.dataset.retencion) / 100 : null;
   const fmtClp = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
   const fmtUf = new Intl.NumberFormat("es-CL", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
   const cargada = Date.now();
@@ -20,6 +21,11 @@
     el.querySelector("[data-tiempo]").textContent = duracion(segundos);
     if (clpHora !== null) el.querySelector("[data-clp]").textContent = fmtClp.format(Math.round((clpHora * segundos) / 3600));
     if (ufHora !== null) el.querySelector("[data-uf]").textContent = fmtUf.format((ufHora * segundos) / 3600) + " UF";
+    const boleta = el.querySelector("[data-clp-boleta]");
+    if (boleta && clpHora !== null && retencion !== null) {
+      // Bruto de la boleta: al descontar la retención queda el total en pesos.
+      boleta.textContent = fmtClp.format(Math.round(Math.round((clpHora * segundos) / 3600) / (1 - retencion)));
+    }
   }
 
   function actualizar() {

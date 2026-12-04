@@ -14,8 +14,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import cobro, views_cliente
-from .forms import ProyectoForm, normalizar_codigo
-from .models import Actividad, Comentario, Evidencia, Proyecto, Tramo, ValorUF
+from .forms import ProyectoForm, normalizar_codigo, normalizar_rut
+from .models import Actividad, Comentario, Evidencia, Firma, Proyecto, Tramo, ValorUF
 
 # Versión real, antes de que las pruebas la reemplacen por una simulada.
 CONSULTAR_MINDICADOR = cobro.consultar_mindicador
@@ -354,7 +354,7 @@ class VistaTest(BaseTest):
             reverse("proyectos:lista"),
             reverse("proyectos:nuevo"),
             reverse("proyectos:valor_uf"),
-            *(reverse(f"proyectos:{n}", args=[p]) for n in ("detalle", "editar", "eliminar")),
+            *(reverse(f"proyectos:{n}", args=[p]) for n in ("detalle", "editar", "eliminar", "pdf")),
             *(reverse(f"proyectos:{n}", args=[a]) for n in ("actividad_editar", "actividad_eliminar")),
         ]
 
@@ -436,3 +436,100 @@ class VistaTest(BaseTest):
         self.client.post(reverse("proyectos:eliminar", args=[self.proyecto.pk]))
         self.assertFalse(Proyecto.objects.exists())
         self.assertFalse(Actividad.objects.exists())
+
+
+@mock.patch("reportlab.rl_config.pageCompression", 0)
+class BoletaFirmaPdfTest(BaseTest):
+    def setUp(self):
+        super().setUp()
+        ahora = timezone.now()
+        # 4 horas a $25.000 = $100.000 líquidos.
+        Tramo.objects.create(
+            actividad=self.actividad, inicio=ahora - timedelta(hours=4), fin=ahora
+        )
+
+    def entrar(self):
+        self.client.post(reverse("cliente:ingresar"), {"codigo": self.proyecto.codigo})
+
+    def firmar(self, rut="11.111.111-1", decision="acepto"):
+        return self.client.post(reverse("cliente:firmar"), {"rut": rut, "decision": decision})
+
+    def test_total_con_boleta_es_el_bruto(self):
+        monto = cobro.Monto(clp=Decimal("100000"), uf=Decimal("2.5"))
+        bruto = cobro.con_boleta(monto, Decimal("15.25"))
+        self.assertEqual(bruto.clp, Decimal("117994"))
+        self.assertEqual(bruto.uf, Decimal("2.9499"))
+        self.assertEqual(cobro.con_boleta(monto, 0).clp, Decimal("100000"))
+        self.assertIsNone(cobro.con_boleta(cobro.Monto(None, None), 15).clp)
+
+    def test_cliente_ve_total_con_boleta_segun_el_proyecto(self):
+        self.entrar()
+        pagina = self.client.get(reverse("cliente:proyecto"))
+        self.assertContains(pagina, "Total con boleta")
+        self.assertContains(pagina, "$117.994")
+        self.proyecto.mostrar_montos = False
+        self.proyecto.save()
+        self.assertNotContains(self.client.get(reverse("cliente:proyecto")), "Total con boleta")
+
+    def test_valida_rut(self):
+        self.assertEqual(normalizar_rut("111111111"), "11.111.111-1")
+        self.assertEqual(normalizar_rut("12.345.678-5"), "12.345.678-5")
+        self.assertEqual(normalizar_rut("10000013k"), "10.000.013-K")
+        self.assertIsNone(normalizar_rut("12.345.678-9"))
+        self.assertIsNone(normalizar_rut("abc"))
+        self.assertIsNone(normalizar_rut("0-0"))
+
+    def test_cliente_firma_con_rut(self):
+        self.entrar()
+        self.firmar(rut="11111111-1")
+        firma = Firma.objects.get()
+        self.assertTrue(firma.acepta)
+        self.assertEqual(firma.rut, "11.111.111-1")
+        self.assertEqual(firma.total_clp, Decimal("100000"))
+        self.assertEqual(firma.total_con_boleta_clp, Decimal("117994"))
+        self.assertEqual(firma.segundos, 4 * 3600)
+        self.firmar(decision="no_acepto")
+        self.assertFalse(self.proyecto.ultima_firma.acepta)
+        self.assertContains(self.client.get(reverse("cliente:proyecto")), "No aceptado")
+
+    def test_firma_rechaza_rut_invalido_o_sin_decision(self):
+        self.entrar()
+        self.firmar(rut="12.345.678-9")
+        self.firmar(decision="tal_vez")
+        self.assertFalse(Firma.objects.exists())
+
+    def test_firma_y_pdf_requieren_codigo(self):
+        self.assertEqual(self.firmar().status_code, 302)
+        self.assertFalse(Firma.objects.exists())
+        respuesta = self.client.get(reverse("cliente:pdf"))
+        self.assertRedirects(respuesta, reverse("cliente:ingresar"))
+
+    def test_pdf_del_cliente(self):
+        self.entrar()
+        self.firmar()
+        respuesta = self.client.get(reverse("cliente:pdf"))
+        self.assertEqual(respuesta["Content-Type"], "application/pdf")
+        self.assertIn("attachment", respuesta["Content-Disposition"])
+        contenido = respuesta.content
+        self.assertTrue(contenido.startswith(b"%PDF"))
+        for texto in (b"Dise", b"04:00:00", b"$100.000", b"$117.994", b"Total con boleta", b"ACEPTADO", b"11.111.111-1"):
+            self.assertIn(texto, contenido)
+
+    def test_pdf_sin_montos_si_el_proyecto_los_oculta(self):
+        self.proyecto.mostrar_montos = False
+        self.proyecto.save()
+        self.entrar()
+        contenido = self.client.get(reverse("cliente:pdf")).content
+        self.assertIn(b"04:00:00", contenido)
+        self.assertNotIn(b"$100.000", contenido)
+        self.assertNotIn(b"Total con boleta", contenido)
+
+    def test_admin_ve_firmas_y_descarga_pdf(self):
+        self.entrar()
+        self.firmar()
+        self.client.force_login(self.admin)
+        self.assertContains(
+            self.client.get(reverse("proyectos:detalle", args=[self.proyecto.pk])), "11.111.111-1"
+        )
+        respuesta = self.client.get(reverse("proyectos:pdf", args=[self.proyecto.pk]))
+        self.assertIn(b"$117.994", respuesta.content)

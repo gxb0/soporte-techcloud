@@ -4,10 +4,11 @@ from pathlib import Path
 from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
 from django.db.models import Count
-from django.http import FileResponse, Http404, HttpResponseBadRequest
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
 from . import cobro
@@ -16,6 +17,7 @@ from .forms import (
     ActividadForm, ComentarioForm, EvidenciaForm, ProyectoForm, ValorUFForm,
 )
 from .models import Actividad, Comentario, Evidencia, Proyecto, Tramo, ValorUF
+from .pdf import resumen_pdf
 
 solo_admin = user_passes_test(lambda u: u.is_active and u.is_staff)
 
@@ -116,6 +118,8 @@ def resumen_proyecto(proyecto):
         a.seg = a.segundos(ahora)
         a.monto = cobro.calcular(proyecto, a.seg, uf)
     total_seg = sum(a.seg for a in actividades)
+    total_monto = cobro.calcular(proyecto, total_seg, uf)
+    total_boleta = cobro.con_boleta(total_monto, proyecto.retencion_boleta)
     totales = contar_estados(Counter(a.estado for a in actividades))
     return {
         "proyecto": proyecto,
@@ -141,9 +145,28 @@ def resumen_proyecto(proyecto):
         "uf": uf,
         "hoy": timezone.localdate(),
         "tarifa": cobro.tarifas(proyecto, uf),
+        "actividades": actividades,
         "total_seg": total_seg,
-        "total_monto": cobro.calcular(proyecto, total_seg, uf),
+        "total_monto": total_monto,
+        "total_boleta": total_boleta,
+        "retencion_clp": (
+            total_boleta.clp - total_monto.clp if total_monto.clp is not None else None
+        ),
+        "firma": proyecto.ultima_firma,
     }
+
+
+def nombre_pdf(proyecto):
+    return f"resumen-{slugify(proyecto.nombre) or proyecto.pk}-{timezone.localdate():%Y%m%d}.pdf"
+
+
+@solo_admin
+def proyecto_pdf(request, pk):
+    proyecto = get_object_or_404(Proyecto, pk=pk)
+    contenido = resumen_pdf(resumen_proyecto(proyecto), ver_montos=True)
+    return HttpResponse(contenido, content_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="{nombre_pdf(proyecto)}"',
+    })
 
 
 def servir_evidencia(evidencia):
@@ -176,6 +199,7 @@ def detalle(request, pk):
         "estados": Actividad.Estado.choices,
         "form": form,
         "comentarios": comentarios,
+        "firmas": proyecto.firmas.all()[:10],
         "form_comentario": ComentarioForm(proyecto=proyecto, cliente=False),
         "extensiones": ",".join(sorted(EXTENSIONES_PERMITIDAS)),
         "enlace_cliente": request.build_absolute_uri(reverse("cliente:ingresar")),

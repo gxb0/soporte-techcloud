@@ -4,11 +4,13 @@
   {% if ver_montos %}
     data-clp-hora="{% if tarifa.clp is not None %}{{ tarifa.clp|unlocalize }}{% endif %}"
     data-uf-hora="{% if tarifa.uf is not None %}{{ tarifa.uf|unlocalize }}{% endif %}"
+    data-retencion="{{ proyecto.retencion_boleta|unlocalize }}"
   {% endif %}>
   <div class="indicador verde"><span>Tareas completadas</span><p><strong>{{ totales.terminado }}</strong> <small>/ {{ totales.total }}</small></p></div>
   <div class="indicador cian"><span>Tiempo total</span><p><strong data-tiempo>{{ total_seg|duracion }}</strong></p></div>
   {% if ver_montos %}
     <div class="indicador ambar"><span>Total en pesos</span><p><strong data-clp>{{ total_monto.clp|clp }}</strong></p></div>
+    <div class="indicador rojo"><span>Total con boleta</span><p><strong data-clp-boleta>{{ total_boleta.clp|clp }}</strong></p><small>Incluye retención {{ proyecto.retencion_boleta|floatformat:"-2" }}%</small></div>
     <div class="indicador indigo"><span>Total en UF</span><p><strong data-uf>{{ total_monto.uf|uf }}</strong></p></div>
     <p class="tenue nota">
       Valor hora: {% if proyecto.moneda == "CLP" %}{{ proyecto.valor_hora|clp }}{% else %}{{ proyecto.valor_hora|uf }}{% endif %}.

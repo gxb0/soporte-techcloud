@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Actividad, Comentario, Evidencia, Proyecto, Tramo, ValorUF
+from .models import Actividad, Comentario, Evidencia, Firma, Proyecto, Tramo, ValorUF
 
 
 @admin.register(Proyecto)
@@ -39,3 +39,17 @@ class EvidenciaAdmin(admin.ModelAdmin):
 @admin.register(ValorUF)
 class ValorUFAdmin(admin.ModelAdmin):
     list_display = ["fecha", "valor", "origen"]
+
+
+@admin.register(Firma)
+class FirmaAdmin(admin.ModelAdmin):
+    """Registro de aceptaciones del cliente: no se edita."""
+
+    list_display = ["proyecto", "rut", "acepta", "creada", "total_clp", "total_con_boleta_clp"]
+    list_filter = ["acepta", "proyecto"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
