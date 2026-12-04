@@ -2,6 +2,7 @@ import os
 import re
 import shutil
 import tempfile
+from pathlib import Path
 from datetime import date, timedelta
 from decimal import Decimal
 from unittest import mock
@@ -621,3 +622,17 @@ class SinCacheTest(BaseTest):
         # Cloudflare guarda en caché por extensión (.pdf), sin mirar la sesión.
         self.assertFalse(reverse("cliente:pdf").endswith(".pdf"))
         self.assertFalse(reverse("proyectos:pdf", args=[1]).endswith(".pdf"))
+
+
+class FuenteInterTest(TestCase):
+    """Inter viene incluida en el sistema (sin depender de servicios externos)."""
+
+    def test_fuente_incluida_y_precargada(self):
+        from django.contrib.staticfiles import finders
+
+        self.assertIsNotNone(finders.find("fonts/InterVariable.woff2"))
+        self.assertIsNotNone(finders.find("fonts/Inter-LICENSE.txt"))
+        css = Path(finders.find("css/estilos.css")).read_text(encoding="utf-8")
+        self.assertIn('url("../fonts/InterVariable.woff2")', css)
+        pagina = self.client.get(reverse("cliente:ingresar"))
+        self.assertContains(pagina, 'fonts/InterVariable.woff2" as="font"')
