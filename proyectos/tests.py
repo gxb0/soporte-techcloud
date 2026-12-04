@@ -467,6 +467,7 @@ class BoletaFirmaPdfTest(BaseTest):
         pagina = self.client.get(reverse("cliente:proyecto"))
         self.assertContains(pagina, "Total con boleta")
         self.assertContains(pagina, "$117.994")
+        self.assertContains(pagina, "boleta electrónica de honorarios")
         self.proyecto.mostrar_montos = False
         self.proyecto.save()
         self.assertNotContains(self.client.get(reverse("cliente:proyecto")), "Total con boleta")
