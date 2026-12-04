@@ -86,7 +86,7 @@
 <section class="tarjeta" id="firma">
   <h2>Resumen y firma</h2>
   <p class="tenue">
-    Descarga el resumen con lo realizado, el tiempo{% if proyecto.mostrar_montos %} y el costo con y sin boleta de honorarios{% endif %}.
+    Descarga el resumen con lo realizado{% if proyecto.mostrar_montos %}, el tiempo y el costo con y sin boleta de honorarios{% else %} y el tiempo{% endif %}.
   </p>
   <p><a class="boton secundario chico" href="{% url 'cliente:pdf' %}">Descargar resumen PDF</a></p>
   {% if firma %}
@@ -100,6 +100,9 @@
     <p>
       <label for="{{ form_firma.rut.id_for_label }}">{{ form_firma.rut.label }}</label>
       {{ form_firma.rut }}
+    </p>
+    <p class="aviso">
+      Al presionar <strong>Acepto</strong>, indicas que estás de acuerdo con el valor y se procederá a generar la boleta electrónica de honorarios{% if proyecto.mostrar_montos %} por el <strong>Total con boleta</strong>{% if total_boleta.clp is not None %} de <strong>{{ total_boleta.clp|clp }}</strong>{% endif %}{% endif %}.
     </p>
     <p class="tenue">Al presionar un botón quedan registrados tu RUT, la fecha y los totales actuales del proyecto.</p>
     <div class="acciones">
