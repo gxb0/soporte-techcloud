@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Datos bancarios · TechCloud{% endblock %}
+{% block contenido %}
+<section class="tarjeta angosta">
+  <p class="tag">Configuración</p>
+  <h1>Datos bancarios</h1>
+  <p class="tenue">
+    Se muestran al cliente después de que presiona «Acepto» y se incluyen en el resumen PDF de todos los proyectos.
+  </p>
+  <form method="post" data-enviando="Guardando…">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button>Guardar</button>
+  </form>
+</section>
+{% endblock %}

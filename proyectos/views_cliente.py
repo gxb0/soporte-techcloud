@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 
 from . import limites
 from .forms import CodigoForm, ComentarioForm, FirmaForm
-from .models import Comentario, Evidencia, Firma, Proyecto
+from .models import Comentario, DatosBancarios, Evidencia, Firma, Proyecto
 from .pdf import resumen_pdf
 from .views import nombre_pdf, resumen_proyecto, servir_evidencia
 
@@ -113,7 +113,24 @@ def firmar(request):
     )
     limites.registrar(clave, 3600)
     messages.success(request, f"Quedó registrado: {firma.decision.lower()} (RUT {firma.rut}).")
+    if firma.acepta:
+        return redirect("cliente:pago")
     return volver
+
+
+def pago(request):
+    """Datos para transferir, una vez que el cliente aceptó el resumen."""
+    proyecto = proyecto_de_sesion(request)
+    if proyecto is None:
+        return redirect("cliente:ingresar")
+    firma = proyecto.ultima_firma
+    if firma is None or not firma.acepta:
+        return redirect(reverse("cliente:proyecto") + "#firma")
+    return render(request, "cliente/pago.html", {
+        "proyecto": proyecto,
+        "firma": firma,
+        "banco": DatosBancarios.actuales(),
+    })
 
 
 def descargar_pdf(request):

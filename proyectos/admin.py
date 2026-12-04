@@ -1,6 +1,8 @@
 from django.contrib import admin
 
-from .models import Actividad, Comentario, Evidencia, Firma, Proyecto, Tramo, ValorUF
+from .models import (
+    Actividad, Comentario, DatosBancarios, Evidencia, Firma, Proyecto, Tramo, ValorUF,
+)
 
 
 @admin.register(Proyecto)
@@ -53,3 +55,8 @@ class FirmaAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(DatosBancarios)
+class DatosBancariosAdmin(admin.ModelAdmin):
+    list_display = ["nombre", "banco", "numero_cuenta", "tipo_cuenta", "email"]

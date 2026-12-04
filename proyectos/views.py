@@ -14,9 +14,12 @@ from django.views.decorators.http import require_POST
 from . import cobro
 from .forms import (
     EXTENSIONES_PERMITIDAS,
-    ActividadForm, ComentarioForm, EvidenciaForm, ProyectoForm, ValorUFForm,
+    ActividadForm, ComentarioForm, DatosBancariosForm, EvidenciaForm, ProyectoForm,
+    ValorUFForm,
 )
-from .models import Actividad, Comentario, Evidencia, Proyecto, Tramo, ValorUF
+from .models import (
+    Actividad, Comentario, DatosBancarios, Evidencia, Proyecto, Tramo, ValorUF,
+)
 from .pdf import resumen_pdf
 
 solo_admin = user_passes_test(lambda u: u.is_active and u.is_staff)
@@ -365,3 +368,13 @@ def valor_uf(request):
         "hoy": hoy,
         "recientes": ValorUF.objects.all()[:10],
     })
+
+
+@solo_admin
+def datos_bancarios(request):
+    form = DatosBancariosForm(request.POST or None, instance=DatosBancarios.actuales())
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Datos bancarios guardados.")
+        return redirect("proyectos:datos_bancarios")
+    return render(request, "proyectos/datos_bancarios.html", {"form": form})

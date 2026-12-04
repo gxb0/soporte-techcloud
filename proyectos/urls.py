@@ -23,4 +23,5 @@ urlpatterns = [
     path("proyectos/<int:pk>/comentar/", views.comentar, name="comentar"),
     path("comentarios/<int:pk>/eliminar/", views.comentario_eliminar, name="comentario_eliminar"),
     path("uf/", views.valor_uf, name="valor_uf"),
+    path("datos-bancarios/", views.datos_bancarios, name="datos_bancarios"),
 ]

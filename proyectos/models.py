@@ -266,6 +266,58 @@ class Firma(models.Model):
         return "Aceptado" if self.acepta else "No aceptado"
 
 
+class DatosBancarios(models.Model):
+    """Tu cuenta para recibir transferencias. Hay un solo registro (pk=1)."""
+
+    class Tipo(models.TextChoices):
+        CORRIENTE = "corriente", "Cuenta Corriente"
+        VISTA = "vista", "Cuenta Vista"
+        RUT = "rut", "Cuenta RUT"
+        AHORRO = "ahorro", "Cuenta de Ahorro"
+
+    nombre = models.CharField("nombre del titular", max_length=150)
+    rut = models.CharField(
+        "RUT del titular", max_length=12, blank=True,
+        help_text="Opcional, pero la mayoría de los bancos lo pide para transferir.",
+    )
+    banco = models.CharField(max_length=100)
+    numero_cuenta = models.CharField("nro. cuenta", max_length=30)
+    tipo_cuenta = models.CharField("tipo de cuenta", max_length=20, choices=Tipo.choices)
+    email = models.EmailField("email")
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "datos bancarios"
+        verbose_name_plural = "datos bancarios"
+
+    def __str__(self):
+        return f"{self.banco} · {self.numero_cuenta}"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def actuales(cls):
+        return cls.objects.filter(pk=1).first()
+
+    def lineas(self):
+        """Pares (etiqueta, valor) para mostrar y copiar."""
+        filas = [("Nombre", self.nombre)]
+        if self.rut:
+            filas.append(("RUT", self.rut))
+        filas += [
+            ("Banco", self.banco),
+            ("Nro. Cuenta", self.numero_cuenta),
+            ("Tipo de Cuenta", self.get_tipo_cuenta_display()),
+            ("Email", self.email),
+        ]
+        return filas
+
+    def texto(self):
+        return "\n".join(f"{etiqueta}: {valor}" for etiqueta, valor in self.lineas())
+
+
 class ValorUF(models.Model):
     class Origen(models.TextChoices):
         API = "mindicador", "mindicador.cl"
