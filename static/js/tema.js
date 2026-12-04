@@ -5,7 +5,7 @@
   const aplicar = (tema) => {
     raiz.dataset.tema = tema;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = tema === "claro" ? "#f1f5f9" : "#030816";
+    if (meta) meta.content = tema === "claro" ? "#f4f6fb" : "#030816";
     const boton = document.getElementById("cambiar-tema");
     if (boton) boton.setAttribute("aria-checked", String(tema === "claro"));
   };
@@ -13,7 +13,8 @@
   // Sin acceso a localStorage, el tema funciona igual pero no se recuerda.
   let guardado = null;
   try { guardado = localStorage.getItem("tema"); } catch {}
-  aplicar(guardado === "claro" ? "claro" : "oscuro");
+  // El tema claro (estilo TimeBill) es el predeterminado.
+  aplicar(guardado === "oscuro" ? "oscuro" : "claro");
 
   document.addEventListener("DOMContentLoaded", () => {
     const boton = document.getElementById("cambiar-tema");

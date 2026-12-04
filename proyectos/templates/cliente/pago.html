@@ -5,7 +5,7 @@
 
 {% block lateral %}
   <nav aria-label="Principal">
-    <a href="{% url 'cliente:proyecto' %}">Volver al proyecto</a>
+    <a data-icono="volver" href="{% url 'cliente:proyecto' %}">Volver al proyecto</a>
   </nav>
 {% endblock %}
 
@@ -25,7 +25,7 @@
     el {{ firma.creada|date:"d/m/Y H:i" }}. Se procederá a generar la boleta electrónica de honorarios.
   </p>
   {% if proyecto.mostrar_montos and firma.total_con_boleta_clp is not None %}
-    <div class="indicador rojo">
+    <div class="indicador rojo" data-icono="recibo">
       <span>Monto a transferir (total con boleta)</span>
       <p><strong>{{ firma.total_con_boleta_clp|clp }}</strong></p>
     </div>
