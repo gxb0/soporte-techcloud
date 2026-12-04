@@ -601,3 +601,23 @@ class DatosBancariosTest(BaseTest):
         contenido = self.client.get(reverse("cliente:pdf")).content
         self.assertIn(b"Datos para la transferencia", contenido)
         self.assertIn(b"00-123-45678-9", contenido)
+
+
+class SinCacheTest(BaseTest):
+    """Cloudflare no debe guardar páginas ni PDF privados (ver middleware.sin_cache)."""
+
+    def test_pdf_y_paginas_no_se_guardan_en_cache(self):
+        self.client.post(reverse("cliente:ingresar"), {"codigo": self.proyecto.codigo})
+        for ruta in (reverse("cliente:pdf"), reverse("cliente:proyecto")):
+            respuesta = self.client.get(ruta)
+            self.assertEqual(respuesta.status_code, 200, ruta)
+            self.assertIn("no-store", respuesta["Cache-Control"], ruta)
+            self.assertIn("private", respuesta["Cache-Control"], ruta)
+        self.client.force_login(self.admin)
+        respuesta = self.client.get(reverse("proyectos:pdf", args=[self.proyecto.pk]))
+        self.assertIn("no-store", respuesta["Cache-Control"])
+
+    def test_direcciones_del_pdf_sin_extension(self):
+        # Cloudflare guarda en caché por extensión (.pdf), sin mirar la sesión.
+        self.assertFalse(reverse("cliente:pdf").endswith(".pdf"))
+        self.assertFalse(reverse("proyectos:pdf", args=[1]).endswith(".pdf"))
