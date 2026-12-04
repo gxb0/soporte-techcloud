@@ -11,6 +11,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from .models import DatosBancarios
 from .templatetags.formato import clp, duracion, numero_chileno, uf
 
 AZUL = colors.HexColor("#0e7490")
@@ -39,11 +40,12 @@ def _tabla(filas, anchos, encabezado=True, alinear_desde=1):
     estilo = [
         ("FONTSIZE", (0, 0), (-1, -1), 8.5),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("ALIGN", (alinear_desde, 0), (-1, -1), "RIGHT"),
         ("LINEBELOW", (0, 0), (-1, -1), 0.5, LINEA),
         ("TOPPADDING", (0, 0), (-1, -1), 4),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]
+    if alinear_desde is not None:
+        estilo.append(("ALIGN", (alinear_desde, 0), (-1, -1), "RIGHT"))
     if encabezado:
         estilo += [
             ("BACKGROUND", (0, 0), (-1, 0), FONDO),
@@ -137,6 +139,15 @@ def resumen_pdf(datos, ver_montos):
             nota += f" UF del {datos['uf'].fecha:%d/%m/%Y}: {clp(datos['uf'].valor, 2)}."
         h.append(Spacer(1, 4))
         h.append(_p(nota, "tenue"))
+
+    # Datos bancarios
+    banco = DatosBancarios.actuales()
+    if banco:
+        h.append(_p("Datos para la transferencia", "h2"))
+        h.append(_tabla(
+            [[etiqueta, valor] for etiqueta, valor in banco.lineas()],
+            [5 * cm, ancho - 5 * cm], encabezado=False, alinear_desde=None,
+        ))
 
     # Firma
     h.append(_p("Conformidad del cliente", "h2"))

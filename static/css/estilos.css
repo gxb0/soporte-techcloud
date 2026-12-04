@@ -92,6 +92,13 @@ progress::-moz-progress-bar { background: var(--ac); border-radius: 99px; }
 .indicador > small { display: block; margin-top: .2rem; font-size: .78rem; }
 .firma { max-width: 360px; }
 .firma input { font-family: var(--mono); letter-spacing: .05em; }
+.pago .indicador { margin: 1rem 0; }
+.datos-banco { margin: 0 0 1rem; border: 1px solid var(--line); border-radius: var(--r); }
+.datos-banco > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; padding: .6rem .9rem; border-bottom: 1px solid var(--line); }
+.datos-banco > div:last-child { border-bottom: 0; }
+.datos-banco dt { color: var(--mut); font-size: .88rem; }
+.datos-banco dd { margin: 0; display: flex; gap: .75rem; align-items: baseline; font-weight: 600; overflow-wrap: anywhere; }
+.datos-banco button.enlace:hover { color: var(--ac); }
 .indicadores .nota { grid-column: 1 / -1; margin: -.35rem 0 0; }
 
 /* Etiqueta tipo consola sobre los títulos (como en techcloud.cl) */

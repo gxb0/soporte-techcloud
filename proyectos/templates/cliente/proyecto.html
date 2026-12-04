@@ -92,6 +92,7 @@
   {% if firma %}
     <p class="aviso{% if not firma.acepta %} error{% endif %}">
       <strong>{{ firma.decision }}</strong> por RUT {{ firma.rut }} el {{ firma.creada|date:"d/m/Y H:i" }}{% if proyecto.mostrar_montos and firma.total_clp is not None %}, con un total de {{ firma.total_clp|clp }} sin boleta y {{ firma.total_con_boleta_clp|clp }} con boleta{% endif %}.
+      {% if firma.acepta %}<br><a href="{% url 'cliente:pago' %}">Ver datos para la transferencia</a>{% endif %}
       {% if firma.segundos != total_seg %}<br><span class="tenue">El proyecto cambió desde entonces. Puedes volver a firmar.</span>{% endif %}
     </p>
   {% endif %}

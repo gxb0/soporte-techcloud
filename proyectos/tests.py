@@ -15,7 +15,9 @@ from django.utils import timezone
 
 from . import cobro, views_cliente
 from .forms import ProyectoForm, normalizar_codigo, normalizar_rut
-from .models import Actividad, Comentario, Evidencia, Firma, Proyecto, Tramo, ValorUF
+from .models import (
+    Actividad, Comentario, DatosBancarios, Evidencia, Firma, Proyecto, Tramo, ValorUF,
+)
 
 # Versión real, antes de que las pruebas la reemplacen por una simulada.
 CONSULTAR_MINDICADOR = cobro.consultar_mindicador
@@ -354,6 +356,7 @@ class VistaTest(BaseTest):
             reverse("proyectos:lista"),
             reverse("proyectos:nuevo"),
             reverse("proyectos:valor_uf"),
+            reverse("proyectos:datos_bancarios"),
             *(reverse(f"proyectos:{n}", args=[p]) for n in ("detalle", "editar", "eliminar", "pdf")),
             *(reverse(f"proyectos:{n}", args=[a]) for n in ("actividad_editar", "actividad_eliminar")),
         ]
@@ -534,3 +537,67 @@ class BoletaFirmaPdfTest(BaseTest):
         )
         respuesta = self.client.get(reverse("proyectos:pdf", args=[self.proyecto.pk]))
         self.assertIn(b"$117.994", respuesta.content)
+
+
+@mock.patch("reportlab.rl_config.pageCompression", 0)
+class DatosBancariosTest(BaseTest):
+    DATOS = {
+        "nombre": "Gustavo Prueba", "rut": "11111111-1", "banco": "Banco Ejemplo",
+        "numero_cuenta": "00-123-45678-9", "tipo_cuenta": "corriente",
+        "email": "pagos@example.com",
+    }
+
+    def setUp(self):
+        super().setUp()
+        ahora = timezone.now()
+        Tramo.objects.create(
+            actividad=self.actividad, inicio=ahora - timedelta(hours=4), fin=ahora
+        )
+
+    def guardar(self, **cambios):
+        self.client.force_login(self.admin)
+        return self.client.post(reverse("proyectos:datos_bancarios"), {**self.DATOS, **cambios})
+
+    def entrar_y_firmar(self, decision="acepto"):
+        self.client.logout()
+        self.client.post(reverse("cliente:ingresar"), {"codigo": self.proyecto.codigo})
+        return self.client.post(
+            reverse("cliente:firmar"), {"rut": "11.111.111-1", "decision": decision}
+        )
+
+    def test_mantenedor_guarda_un_solo_registro(self):
+        self.guardar()
+        self.guardar(banco="Otro Banco")
+        datos = DatosBancarios.objects.get()
+        self.assertEqual(datos.banco, "Otro Banco")
+        self.assertEqual(datos.rut, "11.111.111-1")
+        self.guardar(rut="12.345.678-9")
+        self.assertEqual(DatosBancarios.objects.get().rut, "11.111.111-1")
+
+    def test_al_aceptar_ve_los_datos_para_transferir(self):
+        self.guardar()
+        respuesta = self.entrar_y_firmar()
+        self.assertRedirects(respuesta, reverse("cliente:pago"))
+        pagina = self.client.get(reverse("cliente:pago"))
+        for texto in ("Banco Ejemplo", "00-123-45678-9", "Cuenta Corriente", "pagos@example.com", "$117.994"):
+            self.assertContains(pagina, texto)
+
+    def test_sin_aceptar_no_hay_pantalla_de_pago(self):
+        self.guardar()
+        respuesta = self.entrar_y_firmar("no_acepto")
+        self.assertRedirects(respuesta, reverse("cliente:proyecto") + "#firma", fetch_redirect_response=False)
+        self.assertRedirects(
+            self.client.get(reverse("cliente:pago")),
+            reverse("cliente:proyecto") + "#firma", fetch_redirect_response=False,
+        )
+
+    def test_pago_sin_datos_configurados(self):
+        self.entrar_y_firmar()
+        self.assertContains(self.client.get(reverse("cliente:pago")), "Pronto te enviaremos")
+
+    def test_pdf_incluye_datos_bancarios(self):
+        self.guardar()
+        self.entrar_y_firmar()
+        contenido = self.client.get(reverse("cliente:pdf")).content
+        self.assertIn(b"Datos para la transferencia", contenido)
+        self.assertIn(b"00-123-45678-9", contenido)

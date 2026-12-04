@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load formato %}
+{% block titulo %}Datos para la transferencia · {{ proyecto.nombre }}{% endblock %}
+{% block clase_body %}con-lateral{% endblock %}
+
+{% block lateral %}
+  <nav aria-label="Principal">
+    <a href="{% url 'cliente:proyecto' %}">Volver al proyecto</a>
+  </nav>
+{% endblock %}
+
+{% block acciones_barra %}
+  <a class="boton secundario chico" href="{% url 'cliente:pdf' %}">Descargar resumen PDF</a>
+  <form method="post" action="{% url 'cliente:salir' %}">
+    {% csrf_token %}<button class="secundario chico">Salir</button>
+  </form>
+{% endblock %}
+
+{% block contenido %}
+<section class="tarjeta angosta pago">
+  <p class="tag">Resumen aceptado</p>
+  <h1>¡Gracias!</h1>
+  <p>
+    Aceptaste el resumen de <strong>{{ proyecto.nombre }}</strong> con el RUT {{ firma.rut }}
+    el {{ firma.creada|date:"d/m/Y H:i" }}. Se procederá a generar la boleta electrónica de honorarios.
+  </p>
+  {% if proyecto.mostrar_montos and firma.total_con_boleta_clp is not None %}
+    <div class="indicador rojo">
+      <span>Monto a transferir (total con boleta)</span>
+      <p><strong>{{ firma.total_con_boleta_clp|clp }}</strong></p>
+    </div>
+  {% endif %}
+
+  <h2>Datos para la transferencia</h2>
+  {% if banco %}
+    <dl class="datos-banco">
+      {% for etiqueta, valor in banco.lineas %}
+        <div>
+          <dt>{{ etiqueta }}</dt>
+          <dd><span>{{ valor }}</span>
+            <button type="button" class="enlace" data-copiar="{{ valor }}" aria-label="Copiar {{ etiqueta }}">Copiar</button>
+          </dd>
+        </div>
+      {% endfor %}
+    </dl>
+    <div class="acciones">
+      <button type="button" data-copiar="{{ banco.texto }}">Copiar todos los datos</button>
+      <a class="boton secundario" href="{% url 'cliente:pdf' %}">Descargar resumen PDF</a>
+    </div>
+  {% else %}
+    <p class="tenue">Pronto te enviaremos los datos para la transferencia.</p>
+  {% endif %}
+  <p><a href="{% url 'cliente:proyecto' %}">Volver al proyecto</a></p>
+</section>
+{% endblock %}

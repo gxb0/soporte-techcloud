@@ -33,6 +33,7 @@
             <a href="{% url 'proyectos:lista' %}" {% if ruta == "lista" or ruta == "detalle" %}aria-current="page"{% endif %}>Resumen</a>
             <a href="{% url 'proyectos:nuevo' %}" {% if ruta == "nuevo" %}aria-current="page"{% endif %}>Nuevo proyecto</a>
             <a href="{% url 'proyectos:valor_uf' %}" {% if ruta == "valor_uf" %}aria-current="page"{% endif %}>Valor UF</a>
+            <a href="{% url 'proyectos:datos_bancarios' %}" {% if ruta == "datos_bancarios" %}aria-current="page"{% endif %}>Datos bancarios</a>
             <a href="{% url 'admin:index' %}">Administración</a>
             {% block lateral_extra %}{% endblock %}
           </nav>

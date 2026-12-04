@@ -3,7 +3,9 @@ from pathlib import Path
 
 from django import forms
 
-from .models import RETENCION_BOLETA, Actividad, Comentario, Evidencia, Proyecto
+from .models import (
+    RETENCION_BOLETA, Actividad, Comentario, DatosBancarios, Evidencia, Proyecto,
+)
 
 EXTENSIONES_PERMITIDAS = {
     ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp",
@@ -127,6 +129,21 @@ def normalizar_rut(texto):
     if dv != esperado:
         return None
     return f"{int(cuerpo):,}".replace(",", ".") + f"-{dv}"
+
+
+class DatosBancariosForm(SinAutocompletar, forms.ModelForm):
+    class Meta:
+        model = DatosBancarios
+        fields = ["nombre", "rut", "banco", "numero_cuenta", "tipo_cuenta", "email"]
+
+    def clean_rut(self):
+        texto = self.cleaned_data["rut"].strip()
+        if not texto:
+            return ""
+        rut = normalizar_rut(texto)
+        if rut is None:
+            raise forms.ValidationError("El RUT no es válido. Revisa el dígito verificador.")
+        return rut
 
 
 class FirmaForm(forms.Form):
